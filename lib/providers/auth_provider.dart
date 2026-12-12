@@ -1,0 +1,446 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import '../constants.dart';
+import '../models/user.dart';
+import '../services/api_service.dart';
+import '../services/push_notification_service.dart';
+import '../services/cache_service.dart';
+
+const String _savedAccountsKey = 'saved_accounts';
+
+// Keeps every screen's view of the cached profile (assigned_classes,
+// subjects, etc.) fresh without each one having to remember to refetch
+// itself — a single shared poll while logged in, plus an immediate refresh
+// whenever the app comes back to the foreground so returning from being
+// away doesn't wait out the poll interval.
+class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
+  final ApiService apiService;
+  final PushNotificationService? pushService;
+  UserProfile? _user;
+  String _currentLanguage = 'en';
+  bool _isLoading = false;
+  String? _lastError;
+  Timer? _pollTimer;
+  List<Map<String, dynamic>> _pendingProfiles = [];
+  List<Map<String, dynamic>> _linkedProfiles = [];
+
+  AuthProvider(this.apiService, {this.pushService}) {
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  UserProfile? get user => _user;
+  String get currentLanguage => _currentLanguage;
+  bool get isAuthenticated => _user != null;
+  bool get isLoading => _isLoading;
+  String? get lastError => _lastError;
+  List<Map<String, dynamic>> get pendingProfiles => _pendingProfiles;
+  List<Map<String, dynamic>> get linkedProfiles => _linkedProfiles;
+
+  void clearPendingProfiles() {
+    _pendingProfiles = [];
+    notifyListeners();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _user != null) {
+      refreshProfile();
+    }
+  }
+
+  void _startPolling() {
+    _pollTimer?.cancel();
+    _pollTimer = Timer.periodic(const Duration(seconds: 60), (_) => refreshProfile());
+  }
+
+  void _stopPolling() {
+    _pollTimer?.cancel();
+    _pollTimer = null;
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _pollTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> loadSession() async {
+    _isLoading = true;
+    notifyListeners();
+
+    await apiService.init();
+    final prefs = await SharedPreferences.getInstance();
+    final savedUserJson = prefs.getString('user_profile');
+    final savedToken = prefs.getString('access_token');
+
+    if (savedUserJson != null && savedToken != null) {
+      try {
+        _user = UserProfile.fromJson(jsonDecode(savedUserJson));
+        _startPolling();
+        pushService?.startInAppSync(apiService);
+        // The cached copy could be arbitrarily stale (e.g. the app left
+        // signed in for days) — reconcile it immediately rather than
+        // waiting on the poll.
+        refreshProfile();
+        fetchLinkedProfiles();
+      } catch (e) {
+        print('Error parsing cached session user: $e');
+        await logout();
+      }
+    }
+
+    final savedLang = prefs.getString('preferred_language');
+    if (savedLang != null) {
+      _currentLanguage = savedLang;
+    } else if (_user != null) {
+      _currentLanguage = _user!.preferredLanguage;
+    }
+
+    _isLoading = false;
+    notifyListeners();
+  }
+
+  Future<bool> login(String identifier, String password, {bool rememberMe = false, String? userId}) async {
+    _isLoading = true;
+    _lastError = null;
+    notifyListeners();
+
+    try {
+      final response = await apiService.login(identifier, password, rememberMe: rememberMe, userId: userId);
+      final body = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        if (body['requires_profile_selection'] == true) {
+          final rawList = body['profiles'] as List?;
+          _pendingProfiles = (rawList ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+          _isLoading = false;
+          notifyListeners();
+          return false;
+        }
+
+        final access = body['access']?.toString();
+        final refresh = body['refresh']?.toString();
+        final userData = body['user'] as Map<String, dynamic>?;
+
+        if (access != null && userData != null) {
+          _pendingProfiles = [];
+          await apiService.setTokens(access: access, refresh: refresh);
+          _user = UserProfile.fromJson(userData);
+
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('user_profile', jsonEncode(userData));
+          if (prefs.getString('preferred_language') == null && _user?.preferredLanguage != null) {
+            _currentLanguage = _user!.preferredLanguage;
+          }
+          await _upsertSavedAccount(access: access, refresh: refresh, userJson: userData);
+          pushService?.requestPermission();
+          pushService?.registerToken(apiService);
+          pushService?.startInAppSync(apiService);
+          _startPolling();
+          fetchLinkedProfiles();
+
+          _isLoading = false;
+          notifyListeners();
+          return true;
+        }
+      }
+      _lastError = body['detail']?.toString() ?? 'Invalid email/phone or password.';
+    } catch (e) {
+      print('Login error: $e');
+      _lastError = 'Could not reach the server. Please check your connection.';
+    }
+
+    _isLoading = false;
+    notifyListeners();
+    return false;
+  }
+
+  // The cached profile from login never updates on its own, so a class or
+  // subject reassigned to this teacher after their session started stays
+  // invisible until they log out and back in. Called wherever that staleness
+  // would actually be noticed (e.g. the attendance class filter).
+  Future<void> refreshProfile() async {
+    if (_user == null) return;
+    try {
+      final res = await apiService.get('/auth/me');
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body) as Map<String, dynamic>;
+        final currentJson = _user!.toJson();
+        final merged = <String, dynamic>{...currentJson, ...data};
+        if ((data['assigned_classes'] == null || (data['assigned_classes'] as List).isEmpty) &&
+            currentJson['assigned_classes'] != null &&
+            (currentJson['assigned_classes'] as List).isNotEmpty) {
+          merged['assigned_classes'] = currentJson['assigned_classes'];
+        }
+        if ((data['subjects'] == null || (data['subjects'] as List).isEmpty) &&
+            currentJson['subjects'] != null &&
+            (currentJson['subjects'] as List).isNotEmpty) {
+          merged['subjects'] = currentJson['subjects'];
+        }
+        _user = UserProfile.fromJson(merged);
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('user_profile', jsonEncode(merged));
+        notifyListeners();
+      } else if (res.statusCode == 401) {
+        // ApiService._withAuthRetry transparently attempted a token refresh on 401.
+        // Only log out if the refresh token itself was definitively rejected (401/missing),
+        // not when a network blip or transient 5xx prevented refreshing.
+        if (apiService.lastRefreshWasDefinitiveAuthFailure) {
+          await logout();
+        }
+      } else if (res.statusCode == 403) {
+        // The organization was paused / suspended after this session started.
+        try {
+          final code = (jsonDecode(res.body) as Map<String, dynamic>)['code']?.toString();
+          if (code == 'ORG_PAUSED' || code == 'ORG_SUSPENDED') {
+            await logout();
+          }
+        } catch (_) {}
+      }
+    } catch (e) {
+      print('Failed to refresh user profile: $e');
+    }
+  }
+
+  // Mirrors the web app's "Account Credentials" save behavior: there is no
+  // backend profile-update endpoint, so this just updates the cached session
+  // (matches SettingsPage.jsx's handleSaveProfile, which writes to localStorage only).
+  Future<void> updateProfileLocal({required String firstName, required String lastName, required String phone}) async {
+    if (_user == null) return;
+    final updatedJson = _user!.toJson();
+    updatedJson['first_name'] = firstName;
+    updatedJson['last_name'] = lastName;
+    updatedJson['full_name'] = '$firstName $lastName'.trim();
+    updatedJson['phone'] = phone;
+
+    _user = UserProfile.fromJson(updatedJson);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('user_profile', jsonEncode(updatedJson));
+    notifyListeners();
+  }
+
+  // Persists the user's language choice on their account (mirrors the web
+  // app's AuthContext.changeLanguage — PATCH /auth/me/language), so the
+  // preference follows them across devices and resets to English on
+  // logout/switching to an account without one, exactly like the web.
+  Future<void> changeLanguage(String language) async {
+    if (_currentLanguage == language) return;
+    _currentLanguage = language;
+
+    if (_user != null) {
+      final updatedJson = _user!.toJson();
+      updatedJson['preferred_language'] = language;
+      _user = UserProfile.fromJson(updatedJson);
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('preferred_language', language);
+    if (_user != null) {
+      await prefs.setString('user_profile', jsonEncode(_user!.toJson()));
+    }
+    notifyListeners();
+
+    if (_user != null) {
+      try {
+        final res = await apiService.patch('/auth/me/language', {'language': language});
+        if (res.statusCode == 200) {
+          final data = jsonDecode(res.body) as Map<String, dynamic>;
+          _user = UserProfile.fromJson(data);
+          await prefs.setString('user_profile', jsonEncode(data));
+          notifyListeners();
+        }
+      } catch (e) {
+        print('Failed to sync language preference to backend: $e');
+      }
+    }
+  }
+
+  Future<void> logout() async {
+    _stopPolling();
+    pushService?.stopInAppSync();
+    _user = null;
+    _linkedProfiles = [];
+    await apiService.setTokens(access: null, refresh: null);
+    await CacheService.clearAll();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('user_profile');
+    notifyListeners();
+  }
+
+  // ---- Multi-account "Switch Profile" support (mirrors the web app's saved-accounts feature) ----
+
+  Future<List<Map<String, dynamic>>> _readSavedAccounts() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_savedAccountsKey);
+    if (raw == null) return [];
+    try {
+      final List decoded = jsonDecode(raw);
+      return decoded.cast<Map<String, dynamic>>();
+    } catch (e) {
+      print('Failed to parse saved accounts: $e');
+      return [];
+    }
+  }
+
+  Future<void> _writeSavedAccounts(List<Map<String, dynamic>> accounts) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_savedAccountsKey, jsonEncode(accounts));
+  }
+
+  Future<void> _upsertSavedAccount({required String access, String? refresh, required Map<String, dynamic> userJson}) async {
+    final accounts = await _readSavedAccounts();
+    final userId = userJson['id']?.toString();
+    accounts.removeWhere((a) => (a['user']?['id']?.toString()) == userId);
+    accounts.add({'access': access, 'refresh': refresh, 'user': userJson});
+    await _writeSavedAccounts(accounts);
+  }
+
+  // All remembered accounts except the one currently signed in. Validates
+  // each against the backend first and drops any whose account no longer
+  // exists (e.g. deleted by an admin) — otherwise the Switch Profile list
+  // keeps showing dead accounts forever, since they're only ever cached
+  // locally on this device.
+  Future<List<Map<String, dynamic>>> savedAccountsExcludingCurrent() async {
+    final accounts = await _validateAndPruneSavedAccounts();
+    return accounts.where((a) => (a['user']?['id']?.toString()) != _user?.id).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> _validateAndPruneSavedAccounts() async {
+    final accounts = await _readSavedAccounts();
+    if (accounts.isEmpty) return accounts;
+
+    // Check every saved account's refresh token in parallel — /auth/token/refresh
+    // now genuinely verifies the user still exists (401s otherwise), so a single
+    // call per account is enough. A definitive 401 means the account is gone; any
+    // other outcome (success, or a network hiccup) keeps it, so a brief connectivity
+    // blip never wipes out a real saved profile.
+    final results = await Future.wait(accounts.map((account) async {
+      final refresh = account['refresh']?.toString();
+      if (refresh == null) return null;
+      final freshAccess = await _probeRefresh(refresh);
+      if (freshAccess == 'invalid') return null;
+      if (freshAccess != null) account['access'] = freshAccess;
+      return account;
+    }));
+
+    final valid = results.whereType<Map<String, dynamic>>().toList();
+    if (valid.length != accounts.length) {
+      await _writeSavedAccounts(valid);
+    }
+    return valid;
+  }
+
+  // Returns the fresh access token on success, the literal string 'invalid'
+  // on a definitive 401 (account deleted / token invalid), or null on any
+  // other outcome (network error, timeout, unexpected response) — callers
+  // treat null as "couldn't verify, don't touch it".
+  Future<String?> _probeRefresh(String refreshToken) async {
+    try {
+      final res = await http
+          .post(
+            Uri.parse('${AppConstants.baseUrl}/auth/token/refresh'),
+            headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+            body: jsonEncode({'refresh': refreshToken}),
+          )
+          .timeout(const Duration(seconds: 8));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        return data['access']?.toString();
+      }
+      if (res.statusCode == 401) {
+        return 'invalid';
+      }
+      return null;
+    } catch (e) {
+      print('Saved-account validation check failed: $e');
+      return null;
+    }
+  }
+
+  Future<void> fetchLinkedProfiles() async {
+    if (_user == null) {
+      _linkedProfiles = [];
+      return;
+    }
+    try {
+      final res = await apiService.get('/auth/linked-profiles');
+      if (res.statusCode == 200) {
+        final body = jsonDecode(res.body) as Map<String, dynamic>;
+        final raw = (body['profiles'] as List?) ?? [];
+        _linkedProfiles = raw.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        notifyListeners();
+      }
+    } catch (e) {
+      print('Failed to fetch linked profiles: $e');
+    }
+  }
+
+  Future<bool> switchRole(String targetUserId) async {
+    try {
+      final res = await apiService.post('/auth/switch-role', {'target_user_id': targetUserId});
+      if (res.statusCode != 200) return false;
+
+      final body = jsonDecode(res.body) as Map<String, dynamic>;
+      final access = body['access']?.toString();
+      final refresh = body['refresh']?.toString();
+      final userData = body['user'] as Map<String, dynamic>?;
+      if (access == null || userData == null) return false;
+
+      await apiService.setTokens(access: access, refresh: refresh);
+      await CacheService.clearAll();
+      _user = UserProfile.fromJson(userData);
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('user_profile', jsonEncode(userData));
+      await _upsertSavedAccount(access: access, refresh: refresh, userJson: userData);
+      pushService?.registerToken(apiService);
+      pushService?.startInAppSync(apiService);
+      _startPolling();
+      await fetchLinkedProfiles();
+      notifyListeners();
+      return true;
+    } catch (e) {
+      print('Failed to switch role: $e');
+      return false;
+    }
+  }
+
+  Future<bool> switchToAccount(String userId) async {
+    final accounts = await _readSavedAccounts();
+    final match = accounts.firstWhere(
+      (a) => (a['user']?['id']?.toString()) == userId,
+      orElse: () => {},
+    );
+    if (match.isEmpty) return false;
+
+    final access = match['access']?.toString();
+    final userJson = match['user'] as Map<String, dynamic>?;
+    if (access == null || userJson == null) return false;
+
+    await apiService.setTokens(access: access, refresh: match['refresh']?.toString());
+    _user = UserProfile.fromJson(userJson);
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('user_profile', jsonEncode(userJson));
+    pushService?.registerToken(apiService);
+    _startPolling();
+
+    notifyListeners();
+    return true;
+  }
+
+  // Sign out of the current session but keep other remembered accounts,
+  // so the user can log into a new one and switch back later.
+  Future<void> logoutKeepingSavedAccounts() async {
+    _stopPolling();
+    _user = null;
+    await apiService.setTokens(access: null, refresh: null);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('user_profile');
+    notifyListeners();
+  }
+}

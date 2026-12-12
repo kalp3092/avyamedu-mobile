@@ -1,0 +1,404 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../constants.dart';
+import 'cache_service.dart';
+
+class ApiService {
+  String? _token;
+  String? _refreshToken;
+  // Several requests can 401 at once (e.g. on app launch). The backend enforces
+  // a single active access token per device and each refresh call overwrites it,
+  // so independent concurrent refreshes would stomp on each other's tokens and
+  // whichever retry used the now-stale one would 401 again. Sharing one in-flight
+  // refresh future means every concurrent 401 waits for the same new token.
+  Future<bool>? _refreshFuture;
+  bool _lastRefreshWasAuthFailure = false;
+
+  String? get refreshToken => _refreshToken;
+  String? get token => _token;
+  bool get lastRefreshWasDefinitiveAuthFailure => _lastRefreshWasAuthFailure;
+
+  Future<void> init() async {
+    final prefs = await SharedPreferences.getInstance();
+    _token = prefs.getString('access_token');
+    _refreshToken = prefs.getString('refresh_token');
+  }
+
+  Future<void> setTokens({String? access, String? refresh}) async {
+    _token = access;
+    _refreshToken = refresh;
+    if (access != null) {
+      _lastRefreshWasAuthFailure = false;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    if (access != null) {
+      await prefs.setString('access_token', access);
+    } else {
+      await prefs.remove('access_token');
+    }
+    if (refresh != null) {
+      await prefs.setString('refresh_token', refresh);
+    } else {
+      await prefs.remove('refresh_token');
+    }
+  }
+
+  // Fires true when the backend returns 426 — the app version is too old.
+  // main.dart listens and overlays ForceUpdateScreen on top of everything.
+  final forceUpdateRequired = ValueNotifier<bool>(false);
+
+  Map<String, String> _headers() {
+    final headers = {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      'X-App-Version': AppConstants.appVersion,
+    };
+    if (_token != null) {
+      headers['Authorization'] = 'Bearer $_token';
+    }
+    return headers;
+  }
+
+  // Access tokens are short-lived (60 min) regardless of "remember me" — that
+  // flag only controls how long the *refresh* token lasts server-side. This
+  // wrapper transparently exchanges the refresh token for a new access token
+  // on a 401 and retries once, so a "remembered" session actually stays
+  // logged in instead of failing every request after an hour.
+  // 426 means the app version is too old — signal the UI to force an update.
+  Future<http.Response> _withAuthRetry(Future<http.Response> Function() request) async {
+    var response = await request();
+    if (response.statusCode == 426) {
+      forceUpdateRequired.value = true;
+      return response;
+    }
+    if (response.statusCode == 401 && await _tryRefresh()) {
+      response = await request();
+    }
+    return response;
+  }
+
+  Future<bool> _tryRefresh() {
+    return _refreshFuture ??= _doRefresh().whenComplete(() {
+      _refreshFuture = null;
+    });
+  }
+
+  Future<bool> _doRefresh() async {
+    if (_refreshToken == null || _refreshToken!.isEmpty) {
+      _lastRefreshWasAuthFailure = true;
+      return false;
+    }
+    _lastRefreshWasAuthFailure = false;
+    try {
+      final res = await http
+          .post(
+            Uri.parse('${AppConstants.baseUrl}/auth/token/refresh'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+            body: jsonEncode({'refresh': _refreshToken}),
+          )
+          .timeout(const Duration(seconds: 12));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        final newAccess = data['access']?.toString();
+        final newRefresh = data['refresh']?.toString() ?? _refreshToken;
+        if (newAccess != null && newAccess.isNotEmpty) {
+          await setTokens(access: newAccess, refresh: newRefresh);
+          return true;
+        }
+      } else if (res.statusCode == 401) {
+        _lastRefreshWasAuthFailure = true;
+      }
+    } catch (e) {
+      print('Token refresh failed: $e');
+    }
+    return false;
+  }
+
+  Future<http.Response> get(String path, {Map<String, String>? params}) async {
+    Uri uri = Uri.parse('${AppConstants.baseUrl}$path');
+    if (params != null) {
+      uri = uri.replace(queryParameters: params);
+    }
+    return _withAuthRetry(() => http.get(uri, headers: _headers()));
+  }
+
+  /// Stale-While-Revalidate GET request.
+  /// 1. Immediately notifies [onCacheHit] if cached response is found.
+  /// 2. Performs network fetch in background to refresh cache and return fresh response.
+  /// 3. Returns cached data gracefully if offline or network error occurs.
+  Future<http.Response> getCached(
+    String path, {
+    Map<String, String>? params,
+    String? customCacheKey,
+    Duration? maxAge,
+    void Function(dynamic cachedData)? onCacheHit,
+  }) async {
+    final cacheKey = customCacheKey ??
+        '$path${params != null && params.isNotEmpty ? "?${params.entries.map((e) => "${e.key}=${e.value}").join("&")}" : ""}';
+    final cached = CacheService.getJson(cacheKey, maxAge: maxAge);
+    if (cached != null && onCacheHit != null) {
+      try {
+        onCacheHit(cached);
+      } catch (e) {
+        print('Error in onCacheHit callback: $e');
+      }
+    }
+
+    try {
+      final res = await get(path, params: params);
+      if (res.statusCode == 200) {
+        try {
+          final data = jsonDecode(res.body);
+          await CacheService.setJson(cacheKey, data);
+        } catch (_) {}
+      }
+      return res;
+    } catch (e) {
+      // If network fails (e.g. offline) and we have cache, return 200 response with cached body
+      if (cached != null) {
+        return http.Response(jsonEncode(cached), 200, headers: {'content-type': 'application/json'});
+      }
+      rethrow;
+    }
+  }
+
+  Future<http.Response> post(String path, Map<String, dynamic> body) async {
+    return _withAuthRetry(() => http.post(
+          Uri.parse('${AppConstants.baseUrl}$path'),
+          headers: _headers(),
+          body: jsonEncode(body),
+        ));
+  }
+
+  Future<http.Response> patch(String path, Map<String, dynamic> body) async {
+    return _withAuthRetry(() => http.patch(
+          Uri.parse('${AppConstants.baseUrl}$path'),
+          headers: _headers(),
+          body: jsonEncode(body),
+        ));
+  }
+
+  // For endpoints that expect a raw JSON array as the request body (e.g. bulk-create routes).
+  Future<http.Response> postList(String path, List<dynamic> body) async {
+    return _withAuthRetry(() => http.post(
+          Uri.parse('${AppConstants.baseUrl}$path'),
+          headers: _headers(),
+          body: jsonEncode(body),
+        ));
+  }
+
+  Future<http.Response> put(String path, Map<String, dynamic> body) async {
+    return _withAuthRetry(() => http.put(
+          Uri.parse('${AppConstants.baseUrl}$path'),
+          headers: _headers(),
+          body: jsonEncode(body),
+        ));
+  }
+
+  Future<http.Response> delete(String path) async {
+    return _withAuthRetry(() => http.delete(
+          Uri.parse('${AppConstants.baseUrl}$path'),
+          headers: _headers(),
+        ));
+  }
+
+  Future<http.Response> deleteWithBody(String path, Map<String, dynamic> body) async {
+    return _withAuthRetry(() => http.delete(
+          Uri.parse('${AppConstants.baseUrl}$path'),
+          headers: _headers(),
+          body: jsonEncode(body),
+        ));
+  }
+
+  // Auth helper - backend expects {identifier, password, remember_me, user_id?} JSON at /auth/login.
+  // remember_me extends the refresh token's validity from the default 7 days to 30.
+  Future<http.Response> login(String identifier, String password, {bool rememberMe = false, String? userId}) async {
+    final payload = <String, dynamic>{
+      'identifier': identifier,
+      'password': password,
+      'remember_me': rememberMe,
+    };
+    if (userId != null && userId.isNotEmpty) {
+      payload['user_id'] = userId;
+    }
+    return await http.post(
+      Uri.parse('${AppConstants.baseUrl}/auth/login'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: jsonEncode(payload),
+    );
+  }
+
+  // Uploads a file (bytes + filename) and returns the parsed {url, filename} JSON map.
+  Future<Map<String, dynamic>> uploadFile(List<int> bytes, String filename) async {
+    if (bytes.length > AppConstants.maxUploadBytes) {
+      throw Exception('File size exceeds 2 MB limit. Please compress the file before uploading.');
+    }
+    final uri = Uri.parse('${AppConstants.baseUrl}/upload');
+    final request = http.MultipartRequest('POST', uri);
+    if (_token != null) {
+      request.headers['Authorization'] = 'Bearer $_token';
+    }
+    request.files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
+
+    final streamedResponse = await request.send();
+    final response = await http.Response.fromStream(streamedResponse);
+    if (response.statusCode != 200) {
+      throw Exception('Upload failed: ${response.statusCode} ${response.body}');
+    }
+    return jsonDecode(response.body) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> uploadOrgLogo(List<int> bytes, String filename) async {
+    if (bytes.length > AppConstants.maxUploadBytes) {
+      throw Exception('Logo image must be 2 MB or smaller.');
+    }
+    final uri = Uri.parse('${AppConstants.baseUrl}/organizations/me/logo');
+    final request = http.MultipartRequest('POST', uri);
+    if (_token != null) {
+      request.headers['Authorization'] = 'Bearer $_token';
+    }
+    request.files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
+
+    final streamedResponse = await request.send();
+    final response = await http.Response.fromStream(streamedResponse);
+    if (response.statusCode != 200) {
+      throw Exception('Logo upload failed: ${response.statusCode} ${response.body}');
+    }
+    return jsonDecode(response.body) as Map<String, dynamic>;
+  }
+
+  /// Requests a short-lived (5 min), file-scoped signed URL from the backend
+  /// so that external apps/viewers can open the document without exposing
+  /// the user's primary login token.
+  Future<String> getSignedFileUrl(String rawUrl) async {
+    final trimmed = rawUrl.trim();
+    if (!trimmed.contains('/upload/file')) {
+      return trimmed;
+    }
+
+    try {
+      final res = await post('/upload/sign', {'url': trimmed});
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        if (data is Map && data['url'] is String) {
+          return data['url'] as String;
+        }
+      }
+    } catch (e) {
+      debugPrint('Failed to get signed file URL: $e');
+    }
+    return trimmed;
+  }
+
+  /// Resolves any relative URL to the API origin, gets a signed download link if needed,
+  /// and opens it in an external application (PDF viewer, browser, etc.).
+  Future<bool> launchAttachmentUrl(String rawUrl, {LaunchMode mode = LaunchMode.externalApplication}) async {
+    String resolved = rawUrl.trim();
+    if (resolved.startsWith('/')) {
+      final base = AppConstants.baseUrl.replaceAll('/api', '');
+      resolved = '$base$resolved';
+    } else if (!resolved.startsWith('http://') && !resolved.startsWith('https://')) {
+      final base = AppConstants.baseUrl.replaceAll('/api', '');
+      resolved = '$base/$resolved';
+    }
+
+    final targetUrl = await getSignedFileUrl(resolved);
+    final uri = Uri.tryParse(targetUrl);
+    if (uri == null) return false;
+
+    return await launchUrl(uri, mode: mode);
+  }
+
+  // Uploads a CSV/Excel roster for parsing only (no users are created yet) so
+  // the caller can preview the rows and choose which ones to actually import
+  // via bulk-create. Shares the same flexible header-matching logic as the
+  // web app, since both call this same backend endpoint.
+  Future<List<Map<String, String>>> parseStudentsCsv(List<int> bytes, String filename) async {
+    final uri = Uri.parse('${AppConstants.baseUrl}/students/parse-csv');
+    final request = http.MultipartRequest('POST', uri);
+    if (_token != null) {
+      request.headers['Authorization'] = 'Bearer $_token';
+    }
+    request.files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
+
+    final streamedResponse = await request.send();
+    final response = await http.Response.fromStream(streamedResponse);
+    if (response.statusCode != 200) {
+      throw Exception('Parse failed: ${response.statusCode} ${response.body}');
+    }
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    final rows = (data['rows'] as List).cast<Map<String, dynamic>>();
+    return rows.map((r) => r.map((k, v) => MapEntry(k, v?.toString() ?? ''))).toList();
+  }
+
+  // Uploads a CSV/Excel roster to the admin bulk-import endpoint, which parses
+  // headers flexibly (accepts either a full-name column or first/last-name
+  // columns) and creates one user per valid row.
+  // The server imports `limit` rows per call and returns `next_offset` (null when finished),
+  // so the caller loops. A rejected file (wrong template, too many rows…) throws with the
+  // server's own explanation so it can be shown to the admin.
+  Future<Map<String, dynamic>> bulkImportUsers(
+    String role,
+    List<int> bytes,
+    String filename, {
+    int offset = 0,
+    int limit = 25,
+    String? targetGrade,
+    String? targetSection,
+  }) async {
+    final uri = Uri.parse('${AppConstants.baseUrl}/admin/bulk-import');
+    final request = http.MultipartRequest('POST', uri);
+    if (_token != null) {
+      request.headers['Authorization'] = 'Bearer $_token';
+    }
+    request.fields['role'] = role;
+    request.fields['offset'] = '$offset';
+    request.fields['limit'] = '$limit';
+    if (targetGrade != null && targetSection != null && targetGrade.isNotEmpty && targetSection.isNotEmpty) {
+      request.fields['target_grade'] = targetGrade;
+      request.fields['target_section'] = targetSection;
+      request.fields['target_class'] = '$targetGrade-$targetSection';
+    }
+    request.files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
+
+    final streamedResponse = await request.send();
+    final response = await http.Response.fromStream(streamedResponse);
+    if (response.statusCode != 200) {
+      String detail = 'Import failed (${response.statusCode})';
+      try {
+        detail = (jsonDecode(response.body)['detail'] ?? detail).toString();
+      } catch (_) {}
+      throw Exception(detail);
+    }
+    return jsonDecode(response.body) as Map<String, dynamic>;
+  }
+
+  // Raw file download (e.g. the bulk-import template), authenticated like every other call.
+  Future<List<int>> downloadBytes(String path) async {
+    final response = await _withAuthRetry(() => http.get(Uri.parse('${AppConstants.baseUrl}$path'), headers: _headers()));
+    if (response.statusCode != 200) {
+      throw Exception('Download failed (${response.statusCode})');
+    }
+    return response.bodyBytes;
+  }
+
+  Future<http.Response> forgotPassword(String email) async {
+    return await http.post(
+      Uri.parse('${AppConstants.baseUrl}/auth/forgot-password'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: jsonEncode({'email': email}),
+    );
+  }
+}

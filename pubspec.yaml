@@ -1,0 +1,73 @@
+name: avyamedu_mobile
+description: A pure native Flutter mobile application for the Avyam Edu education platform.
+version: 1.0.16+16
+
+publish_to: 'none'
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.2
+  cupertino_icons: ^1.0.5
+  http: ^1.1.0
+  provider: ^6.1.1
+  shared_preferences: ^2.2.2
+  google_fonts: ^6.1.0
+  url_launcher: ^6.2.5
+  file_picker: ^10.1.2
+  image_picker: ^1.1.2
+  pdf: ^3.11.1
+  printing: ^5.13.4
+  share_plus: ^10.1.4
+  path_provider: ^2.1.5
+  firebase_core: ^3.8.0
+  firebase_messaging: ^15.1.5
+  flutter_local_notifications: ^18.0.1
+  in_app_update: ^5.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  generate: true
+  uses-material-design: true
+  assets:
+    - assets/images/logo.png
+    - assets/fonts/
+  # Bundled locally so GoogleFonts.inter() (used throughout the app, ~430 call
+  # sites) resolves instantly from disk instead of fetching over the network
+  # on first use — that network fetch was the cause of the frame drops/stall
+  # on first launch. google_fonts does its OWN internal lookup for files
+  # matching Google's standard per-weight static filenames (e.g.
+  # "Inter-Regular.ttf") — it does NOT just check whether a same-named Flutter
+  # font family is registered — so these are static instances sliced from the
+  # single Inter variable font (opsz pinned to 14, its default) at each of the
+  # 9 standard weights, named exactly as google_fonts expects.
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Thin.ttf
+          weight: 100
+        - asset: assets/fonts/Inter-ExtraLight.ttf
+          weight: 200
+        - asset: assets/fonts/Inter-Light.ttf
+          weight: 300
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Inter-ExtraBold.ttf
+          weight: 800
+        - asset: assets/fonts/Inter-Black.ttf
+          weight: 900

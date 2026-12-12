@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "14051315923",
+    "project_id": "educore-cd563",
+    "storage_bucket": "educore-cd563.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:14051315923:android:431dc91f8b45809214c426",
+        "android_client_info": {
+          "package_name": "com.qualityedu.myapp_v1"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAuFAEy_2-GUjcBSXW_HxHUyPUxBmX1ETY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
