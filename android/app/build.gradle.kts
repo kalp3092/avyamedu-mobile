@@ -16,7 +16,7 @@ if (keyPropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.qualityedu.myapp_v1"
+    namespace = "com.avyamlabs.avyamedu"
     compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
@@ -41,7 +41,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.qualityedu.myapp_v1"
+        applicationId = "com.avyamlabs.avyamedu"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

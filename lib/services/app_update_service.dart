@@ -12,9 +12,9 @@ class AppUpdateService {
   static final AppUpdateService instance = AppUpdateService._();
 
   static const String _playStoreUrl =
-      'https://play.google.com/store/apps/details?id=com.qualityedu.myapp_v1';
+      'https://play.google.com/store/apps/details?id=com.avyamlabs.avyamedu';
   static const String _marketUrl =
-      'market://details?id=com.qualityedu.myapp_v1';
+      'market://details?id=com.avyamlabs.avyamedu';
 
   bool _isChecking = false;
 

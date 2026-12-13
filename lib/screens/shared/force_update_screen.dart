@@ -10,7 +10,7 @@ class ForceUpdateScreen extends StatelessWidget {
 
   // Replace with your actual Play Store app URL once published.
   static const _playStoreUrl =
-      'https://play.google.com/store/apps/details?id=com.qualityedu.myapp_v1';
+      'https://play.google.com/store/apps/details?id=com.avyamlabs.avyamedu';
 
   Future<void> _openPlayStore() async {
     final uri = Uri.parse(_playStoreUrl);

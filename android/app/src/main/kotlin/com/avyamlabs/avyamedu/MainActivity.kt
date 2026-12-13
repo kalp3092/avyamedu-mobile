@@ -1,4 +1,4 @@
-package com.qualityedu.myapp_v1
+package com.avyamlabs.avyamedu
 
 import android.content.ContentUris
 import android.content.ContentValues
@@ -13,7 +13,7 @@ import java.io.File
 import java.io.FileOutputStream
 
 class MainActivity : FlutterActivity() {
-    private val CHANNEL = "com.qualityedu.myapp_v1/downloader"
+    private val CHANNEL = "com.avyamlabs.avyamedu/downloader"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)

@@ -7,7 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../constants.dart';
 
 class DownloadHelper {
-  static const MethodChannel _channel = MethodChannel('com.qualityedu.myapp_v1/downloader');
+  static const MethodChannel _channel = MethodChannel('com.avyamlabs.avyamedu/downloader');
 
   /// Saves a file directly to the user's public Downloads directory on Android (via MediaStore),
   /// with fallbacks to FilePicker.saveFile and system Share sheet.
