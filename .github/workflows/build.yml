@@ -40,12 +40,12 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > android/educore-release.jks
+            echo "$KEYSTORE_BASE64" | base64 -d > android/avyamedu-release.jks
             cat <<EOF > android/key.properties
             storePassword=$STORE_PASSWORD
             keyPassword=$KEY_PASSWORD
             keyAlias=$KEY_ALIAS
-            storeFile=educore-release.jks
+            storeFile=avyamedu-release.jks
             EOF
           fi
 
