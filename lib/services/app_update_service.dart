@@ -72,7 +72,6 @@ class AppUpdateService {
               _showUpdateDialog(
                 context,
                 latestVersion: data['latest_version']?.toString(),
-                notes: data['release_notes']?.toString(),
                 onUpdate: openPlayStore,
               );
             }
@@ -104,7 +103,6 @@ class AppUpdateService {
   void _showUpdateDialog(
     BuildContext context, {
     String? latestVersion,
-    String? notes,
     required Future<void> Function() onUpdate,
   }) {
     showDialog(
@@ -140,21 +138,6 @@ class AppUpdateService {
               'A new update of Avyam Edu is available on the Google Play Store.${latestVersion != null ? ' (v$latestVersion)' : ''}',
               style: GoogleFonts.inter(fontSize: 13.5, height: 1.45, color: AppConstants.onSurface),
             ),
-            if (notes != null && notes.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppConstants.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  notes,
-                  style: GoogleFonts.inter(fontSize: 12, color: AppConstants.onSurfaceVariant),
-                ),
-              ),
-            ],
             const SizedBox(height: 8),
             Text(
               'Please update to get the latest features, performance improvements, and bug fixes.',
