@@ -30,10 +30,12 @@ class AppUpdateService {
     try {
       // 1. Check Google Play Store native in-app updates
       AppUpdateInfo? updateInfo;
+      bool playStoreChecked = false;
       try {
         updateInfo = await InAppUpdate.checkForUpdate();
+        playStoreChecked = true;
       } catch (e) {
-        // Can fail when running from direct APK / debug build
+        // Fails when running from direct APK / debug build (not installed via Play Store)
         print('InAppUpdate check info: $e');
       }
 
@@ -57,6 +59,10 @@ class AppUpdateService {
         );
         return;
       }
+
+      // If Play Store responded cleanly with no update available (e.g. a new release
+      // is still under review), do NOT fall back to /app/version.
+      if (playStoreChecked) return;
 
       // 2. Check Backend version endpoint as fallback
       if (apiService != null) {
