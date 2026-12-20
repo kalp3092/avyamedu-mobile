@@ -8,6 +8,7 @@ import '../models/user.dart';
 import '../services/api_service.dart';
 import '../services/push_notification_service.dart';
 import '../services/cache_service.dart';
+import '../widgets/launch_logo_overlay.dart';
 
 const String _savedAccountsKey = 'saved_accounts';
 
@@ -184,6 +185,7 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
         _user = UserProfile.fromJson(merged);
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('user_profile', jsonEncode(merged));
+        _precacheOrgLogo(_user?.orgLogoUrl);
         notifyListeners();
       } else if (res.statusCode == 401) {
         // ApiService._withAuthRetry transparently attempted a token refresh on 401.
@@ -204,6 +206,17 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
     } catch (e) {
       print('Failed to refresh user profile: $e');
     }
+  }
+
+  void _precacheOrgLogo(String? url) {
+    if (url == null || url.isEmpty) return;
+    final key = LaunchLogoOverlay.logoCacheKey(url);
+    if (CacheService.getJson(key) != null) return;
+    http.get(Uri.parse(url)).timeout(const Duration(seconds: 5)).then((res) {
+      if (res.statusCode == 200 && res.bodyBytes.isNotEmpty) {
+        CacheService.setJson(key, base64Encode(res.bodyBytes));
+      }
+    }).catchError((_) {});
   }
 
   // Mirrors the web app's "Account Credentials" save behavior: there is no

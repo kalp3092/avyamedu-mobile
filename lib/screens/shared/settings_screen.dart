@@ -6,7 +6,9 @@ import '../../constants.dart';
 import '../../constants/complaint_data.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
+import '../../services/cache_service.dart';
 import '../../widgets/account_switch_sheet.dart';
+import '../../widgets/launch_logo_overlay.dart';
 import '../teacher/teacher_manage_students_screen.dart';
 import '../../widgets/role_bottom_nav.dart';
 import '../../widgets/language_toggle.dart';
@@ -1256,6 +1258,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
       await apiService.uploadOrgLogo(bytes, picked.name);
       await authProvider.refreshProfile();
+      final newUrl = authProvider.user?.orgLogoUrl;
+      if (newUrl != null && newUrl.isNotEmpty) {
+        await CacheService.setJson(LaunchLogoOverlay.logoCacheKey(newUrl), base64Encode(bytes));
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Organization logo updated successfully!')),
@@ -1277,8 +1283,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       final apiService = Provider.of<ApiService>(context, listen: false);
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      final oldUrl = authProvider.user?.orgLogoUrl;
       final res = await apiService.delete('/organizations/me/logo');
       if (res.statusCode == 200) {
+        if (oldUrl != null && oldUrl.isNotEmpty) {
+          await CacheService.remove(LaunchLogoOverlay.logoCacheKey(oldUrl));
+        }
         await authProvider.refreshProfile();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(

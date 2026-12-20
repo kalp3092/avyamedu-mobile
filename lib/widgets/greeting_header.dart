@@ -1,6 +1,9 @@
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../constants.dart';
+import '../services/cache_service.dart';
 import 'launch_logo_overlay.dart';
 
 class GreetingHeader extends StatelessWidget {
@@ -41,12 +44,25 @@ class GreetingHeader extends StatelessWidget {
     return 'Good Evening';
   }
 
+  ImageProvider? _avatarImageProvider(String? url) {
+    if (url == null || url.isEmpty) return null;
+    final cached = CacheService.getJson(LaunchLogoOverlay.logoCacheKey(url));
+    if (cached is String && cached.isNotEmpty) {
+      try {
+        final Uint8List bytes = base64Decode(cached);
+        return MemoryImage(bytes);
+      } catch (_) {}
+    }
+    return NetworkImage(url);
+  }
+
   @override
   Widget build(BuildContext context) {
     final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
     final effectiveAvatar = (avatarUrl != null && avatarUrl!.isNotEmpty)
         ? avatarUrl
         : (orgLogoUrl != null && orgLogoUrl!.isNotEmpty ? orgLogoUrl : null);
+    final avatarProvider = _avatarImageProvider(effectiveAvatar);
     final subtitleText = (orgName != null && orgName!.isNotEmpty)
         ? '${_greeting()} • $orgName ($roleLabel)'
         : '${_greeting()} • $roleLabel';
@@ -59,8 +75,8 @@ class GreetingHeader extends StatelessWidget {
             key: LaunchLogoOverlay.isActive ? LaunchLogoOverlay.targetKey : null,
             radius: 24,
             backgroundColor: AppConstants.primary.withOpacity(0.1),
-            backgroundImage: effectiveAvatar != null ? NetworkImage(effectiveAvatar) : null,
-            child: effectiveAvatar == null
+            backgroundImage: avatarProvider,
+            child: avatarProvider == null
                 ? Text(
                     initial,
                     style: const TextStyle(

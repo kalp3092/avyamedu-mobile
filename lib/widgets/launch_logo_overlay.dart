@@ -1,8 +1,12 @@
+import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
 import '../constants.dart';
 import '../models/user.dart';
+import '../services/cache_service.dart';
 
 /// Plays a 6.0-second organization-aware launch choreography once on cold start:
 /// 1. Center Stage & Brand Hold (0.00s - 2.60s): 140x140 org logo + ambient ring + org name
@@ -16,6 +20,10 @@ class LaunchLogoOverlay extends StatefulWidget {
   /// animation is active so the hero logo lands at the exact pixel position.
   static final GlobalKey targetKey = GlobalKey();
   static bool isActive = false;
+
+  /// Cache key prefix for storing the org logo bytes locally so cold-start
+  /// animations render the logo on frame 1 without waiting on the network.
+  static String logoCacheKey(String url) => 'org_logo_b64_$url';
 
   const LaunchLogoOverlay({
     super.key,
@@ -36,6 +44,8 @@ class _LaunchLogoOverlayState extends State<LaunchLogoOverlay> with TickerProvid
   bool _shouldShow = false;
   bool _finished = false;
   Rect? _targetRect;
+  Uint8List? _logoBytes;
+  String? _loadedUrl;
 
   @override
   void initState() {
@@ -46,12 +56,62 @@ class _LaunchLogoOverlayState extends State<LaunchLogoOverlay> with TickerProvid
     if (widget.user != null) {
       _shouldShow = true;
       LaunchLogoOverlay.isActive = true;
+      _loadCachedBytes(widget.user!.orgLogoUrl);
       _ringController.repeat();
-      WidgetsBinding.instance.addPostFrameCallback((_) => _measureAndStart());
+      WidgetsBinding.instance.addPostFrameCallback((_) => _prepareAndStart());
     }
   }
 
-  void _measureAndStart() {
+  @override
+  void didUpdateWidget(covariant LaunchLogoOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final newUrl = widget.user?.orgLogoUrl;
+    if (newUrl != null && newUrl.isNotEmpty && newUrl != _loadedUrl) {
+      _loadCachedBytes(newUrl);
+      if (_logoBytes == null && _shouldShow && !_finished) {
+        _fetchAndCacheLogo(newUrl);
+      }
+    }
+  }
+
+  void _loadCachedBytes(String? url) {
+    if (url == null || url.isEmpty) {
+      _logoBytes = null;
+      _loadedUrl = null;
+      return;
+    }
+    _loadedUrl = url;
+    final cached = CacheService.getJson(LaunchLogoOverlay.logoCacheKey(url));
+    if (cached is String && cached.isNotEmpty) {
+      try {
+        _logoBytes = base64Decode(cached);
+        return;
+      } catch (_) {}
+    }
+    _logoBytes = null;
+  }
+
+  Future<void> _fetchAndCacheLogo(String url) async {
+    try {
+      final res = await http.get(Uri.parse(url)).timeout(const Duration(milliseconds: 1800));
+      if (res.statusCode == 200 && res.bodyBytes.isNotEmpty) {
+        await CacheService.setJson(
+          LaunchLogoOverlay.logoCacheKey(url),
+          base64Encode(res.bodyBytes),
+        );
+        if (mounted) {
+          setState(() {
+            _logoBytes = res.bodyBytes;
+            _loadedUrl = url;
+          });
+        }
+      }
+    } catch (_) {
+      // Offline or slow network — fall back gracefully to monogram/network
+    }
+  }
+
+  Future<void> _prepareAndStart() async {
     if (!mounted) return;
     final ctx = LaunchLogoOverlay.targetKey.currentContext;
     final box = ctx?.findRenderObject() as RenderBox?;
@@ -59,6 +119,21 @@ class _LaunchLogoOverlayState extends State<LaunchLogoOverlay> with TickerProvid
       final topLeft = box.localToGlobal(Offset.zero);
       _targetRect = topLeft & box.size;
     }
+
+    // If the user has an org logo URL that isn't cached yet, fetch & decode it
+    // before starting the 6s timeline so the logo never appears blank for 3-4s.
+    final url = widget.user?.orgLogoUrl;
+    if (url != null && url.isNotEmpty && _logoBytes == null) {
+      await _fetchAndCacheLogo(url);
+    }
+    if (mounted && _logoBytes != null) {
+      await precacheImage(MemoryImage(_logoBytes!), context).catchError((_) {});
+    }
+    if (mounted && url != null && url.isNotEmpty) {
+      // Warm Flutter's NetworkImage cache too so GreetingHeader hands off with zero flicker.
+      precacheImage(NetworkImage(url), context).catchError((_) {});
+    }
+    if (!mounted) return;
 
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.completed && mounted) {
@@ -140,6 +215,28 @@ class _LaunchLogoOverlayState extends State<LaunchLogoOverlay> with TickerProvid
                 final double currentTop = startTop + (endRect.top - startTop) * flightT;
                 final double currentScale = flightT > 0 ? 1.0 : revealScale;
                 final double ringAlpha = ((1.0 - flightRaw * 2.2) * revealOpacity).clamp(0.0, 1.0);
+
+                Widget logoContent;
+                if (_logoBytes != null) {
+                  logoContent = Image.memory(
+                    _logoBytes!,
+                    fit: BoxFit.cover,
+                    gaplessPlayback: true,
+                    errorBuilder: (_, __, ___) => _MonogramBadge(initial: initial, size: currentSize),
+                  );
+                } else if (hasLogo) {
+                  logoContent = Image.network(
+                    logoUrl,
+                    fit: BoxFit.cover,
+                    loadingBuilder: (context, child, loadingProgress) {
+                      if (loadingProgress == null) return child;
+                      return _MonogramBadge(initial: initial, size: currentSize);
+                    },
+                    errorBuilder: (_, __, ___) => _MonogramBadge(initial: initial, size: currentSize),
+                  );
+                } else {
+                  logoContent = _MonogramBadge(initial: initial, size: currentSize);
+                }
 
                 return Stack(
                   children: [
@@ -234,19 +331,7 @@ class _LaunchLogoOverlayState extends State<LaunchLogoOverlay> with TickerProvid
                                 ],
                               ),
                               clipBehavior: Clip.antiAlias,
-                              child: hasLogo
-                                  ? Image.network(
-                                      logoUrl,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => _MonogramBadge(
-                                        initial: initial,
-                                        size: currentSize,
-                                      ),
-                                    )
-                                  : _MonogramBadge(
-                                      initial: initial,
-                                      size: currentSize,
-                                    ),
+                              child: logoContent,
                             ),
                           ),
                         ),
