@@ -10,6 +10,7 @@ import '../../widgets/role_bottom_nav.dart';
 import '../../widgets/language_toggle.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'edit_organization_screen.dart';
+import 'add_organization_screen.dart';
 
 String _date(BuildContext context, dynamic raw) {
   final d = DateTime.tryParse(raw?.toString() ?? '');
@@ -124,6 +125,19 @@ class _OrganizationsScreenState extends State<OrganizationsScreen> {
     return Scaffold(
       bottomNavigationBar: const RoleBottomNav(),
       backgroundColor: AppConstants.background,
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: AppConstants.primary,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add_business_rounded),
+        label: Text('Add Org', style: GoogleFonts.inter(fontWeight: FontWeight.w800)),
+        onPressed: () async {
+          final created = await Navigator.push<bool>(
+            context,
+            MaterialPageRoute(builder: (_) => const AddOrganizationScreen()),
+          );
+          if (created == true && mounted) _load();
+        },
+      ),
       appBar: AppBar(
         backgroundColor: AppConstants.surfaceContainerLowest,
         elevation: 0.5,
