@@ -120,12 +120,16 @@ class ApiService {
     return false;
   }
 
-  Future<http.Response> get(String path, {Map<String, String>? params}) async {
+  Future<http.Response> get(String path, {Map<String, String>? params, Duration? timeout}) async {
     Uri uri = Uri.parse('${AppConstants.baseUrl}$path');
     if (params != null) {
       uri = uri.replace(queryParameters: params);
     }
-    return _withAuthRetry(() => http.get(uri, headers: _headers()));
+    final future = _withAuthRetry(() => http.get(uri, headers: _headers()));
+    if (timeout != null) {
+      return future.timeout(timeout);
+    }
+    return future;
   }
 
   /// Stale-While-Revalidate GET request.

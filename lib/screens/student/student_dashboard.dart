@@ -342,7 +342,13 @@ class _StudentDashboardState extends State<StudentDashboard> {
       backgroundColor: AppConstants.background,
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: _fetchDashboardData,
+          onRefresh: () async {
+            final authProvider = Provider.of<AuthProvider>(context, listen: false);
+            await Future.wait([
+              authProvider.refreshProfile(),
+              _fetchDashboardData(),
+            ]);
+          },
           color: AppConstants.primary,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),

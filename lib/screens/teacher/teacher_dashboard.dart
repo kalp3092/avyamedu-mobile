@@ -323,9 +323,13 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () async {
-            await _fetchStats();
-            await _fetchTeacherStats();
-            await _fetchPerformers();
+            final authProvider = Provider.of<AuthProvider>(context, listen: false);
+            await Future.wait([
+              authProvider.refreshProfile(),
+              _fetchStats(),
+              _fetchTeacherStats(),
+              _fetchPerformers(),
+            ]);
           },
           color: AppConstants.primary,
           child: SingleChildScrollView(

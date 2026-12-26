@@ -84,10 +84,10 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
         _startPolling();
         pushService?.startInAppSync(apiService);
         // The cached copy could be arbitrarily stale (e.g. the app left
-        // signed in for days) — reconcile it immediately rather than
-        // waiting on the poll.
-        refreshProfile();
-        fetchLinkedProfiles();
+        // signed in for days) — reconcile it immediately without blocking
+        // pre-runApp startup so /auth/me runs concurrently with LaunchLogoOverlay.
+        unawaited(refreshProfile());
+        unawaited(fetchLinkedProfiles());
       } catch (e) {
         print('Error parsing cached session user: $e');
         await logout();
@@ -165,26 +165,47 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
   // invisible until they log out and back in. Called wherever that staleness
   // would actually be noticed (e.g. the attendance class filter).
   Future<void> refreshProfile() async {
-    if (_user == null) return;
+    final currentUser = _user;
+    if (currentUser == null) return;
+    final expectedUserId = currentUser.id;
     try {
-      final res = await apiService.get('/auth/me');
+      final res = await apiService.get('/auth/me', timeout: const Duration(seconds: 4));
+      if (_user == null || _user!.id != expectedUserId) return;
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
         final currentJson = _user!.toJson();
-        final merged = <String, dynamic>{...currentJson, ...data};
-        if ((data['assigned_classes'] == null || (data['assigned_classes'] as List).isEmpty) &&
+        final nestedUser = data['user'] is Map ? Map<String, dynamic>.from(data['user'] as Map) : null;
+        final nestedOrg = data['organization'] is Map ? Map<String, dynamic>.from(data['organization'] as Map) : null;
+        final merged = <String, dynamic>{
+          ...currentJson,
+          if (nestedUser != null) ...nestedUser,
+          ...data,
+        };
+        if (merged['org_name'] == null && nestedOrg != null && nestedOrg['name'] != null) {
+          merged['org_name'] = nestedOrg['name'];
+        }
+        if (merged['org_logo_url'] == null && nestedOrg != null && nestedOrg['logo_url'] != null) {
+          merged['org_logo_url'] = nestedOrg['logo_url'];
+        }
+        if ((merged['assigned_classes'] == null ||
+                (merged['assigned_classes'] is List && (merged['assigned_classes'] as List).isEmpty)) &&
             currentJson['assigned_classes'] != null &&
             (currentJson['assigned_classes'] as List).isNotEmpty) {
           merged['assigned_classes'] = currentJson['assigned_classes'];
         }
-        if ((data['subjects'] == null || (data['subjects'] as List).isEmpty) &&
+        if ((merged['subjects'] == null ||
+                (merged['subjects'] is List && (merged['subjects'] as List).isEmpty)) &&
             currentJson['subjects'] != null &&
             (currentJson['subjects'] as List).isNotEmpty) {
           merged['subjects'] = currentJson['subjects'];
         }
-        _user = UserProfile.fromJson(merged);
+        final updatedUser = UserProfile.fromJson(merged);
+        final updatedJson = updatedUser.toJson();
+        _user = updatedUser;
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('user_profile', jsonEncode(merged));
+        if (_user == null || _user!.id != expectedUserId) return;
+        await prefs.setString('user_profile', jsonEncode(updatedJson));
+        await _syncSavedAccountUser(updatedJson);
         _precacheOrgLogo(_user?.orgLogoUrl);
         notifyListeners();
       } else if (res.statusCode == 401) {
@@ -206,6 +227,28 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
     } catch (e) {
       print('Failed to refresh user profile: $e');
     }
+  }
+
+  Future<void> updateOrgInfo({String? orgName, String? orgLogoUrl, bool clearOrgLogo = false}) async {
+    if (_user == null) return;
+    final updatedJson = _user!.toJson();
+    if (orgName != null) {
+      updatedJson['org_name'] = orgName;
+    }
+    if (clearOrgLogo) {
+      updatedJson['org_logo_url'] = null;
+    } else if (orgLogoUrl != null) {
+      updatedJson['org_logo_url'] = orgLogoUrl;
+    }
+
+    _user = UserProfile.fromJson(updatedJson);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('user_profile', jsonEncode(updatedJson));
+    await _syncSavedAccountUser(updatedJson);
+    if (orgLogoUrl != null && orgLogoUrl.isNotEmpty) {
+      _precacheOrgLogo(orgLogoUrl);
+    }
+    notifyListeners();
   }
 
   void _precacheOrgLogo(String? url) {
@@ -233,6 +276,7 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
     _user = UserProfile.fromJson(updatedJson);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('user_profile', jsonEncode(updatedJson));
+    await _syncSavedAccountUser(updatedJson);
     notifyListeners();
   }
 
@@ -253,7 +297,9 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('preferred_language', language);
     if (_user != null) {
-      await prefs.setString('user_profile', jsonEncode(_user!.toJson()));
+      final localJson = _user!.toJson();
+      await prefs.setString('user_profile', jsonEncode(localJson));
+      await _syncSavedAccountUser(localJson);
     }
     notifyListeners();
 
@@ -263,7 +309,9 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
         if (res.statusCode == 200) {
           final data = jsonDecode(res.body) as Map<String, dynamic>;
           _user = UserProfile.fromJson(data);
-          await prefs.setString('user_profile', jsonEncode(data));
+          final syncedJson = _user!.toJson();
+          await prefs.setString('user_profile', jsonEncode(syncedJson));
+          await _syncSavedAccountUser(syncedJson);
           notifyListeners();
         }
       } catch (e) {
@@ -292,7 +340,7 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (raw == null) return [];
     try {
       final List decoded = jsonDecode(raw);
-      return decoded.cast<Map<String, dynamic>>();
+      return decoded.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
     } catch (e) {
       print('Failed to parse saved accounts: $e');
       return [];
@@ -309,6 +357,24 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
     final userId = userJson['id']?.toString();
     accounts.removeWhere((a) => (a['user']?['id']?.toString()) == userId);
     accounts.add({'access': access, 'refresh': refresh, 'user': userJson});
+    await _writeSavedAccounts(accounts);
+  }
+
+  Future<void> _syncSavedAccountUser(Map<String, dynamic> userJson) async {
+    final userId = userJson['id']?.toString();
+    if (userId == null || userId.isEmpty) return;
+    final accounts = await _readSavedAccounts();
+    final idx = accounts.indexWhere((a) => (a['user']?['id']?.toString()) == userId);
+    if (idx == -1) return;
+    final updated = Map<String, dynamic>.from(accounts[idx]);
+    updated['user'] = userJson;
+    if (apiService.token != null) {
+      updated['access'] = apiService.token;
+    }
+    if (apiService.refreshToken != null) {
+      updated['refresh'] = apiService.refreshToken;
+    }
+    accounts[idx] = updated;
     await _writeSavedAccounts(accounts);
   }
 
@@ -431,7 +497,8 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (match.isEmpty) return false;
 
     final access = match['access']?.toString();
-    final userJson = match['user'] as Map<String, dynamic>?;
+    final rawUser = match['user'];
+    final userJson = rawUser is Map ? Map<String, dynamic>.from(rawUser) : null;
     if (access == null || userJson == null) return false;
 
     await apiService.setTokens(access: access, refresh: match['refresh']?.toString());
@@ -443,6 +510,7 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
     _startPolling();
 
     notifyListeners();
+    unawaited(refreshProfile());
     return true;
   }
 

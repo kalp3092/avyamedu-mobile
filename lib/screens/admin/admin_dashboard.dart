@@ -182,7 +182,13 @@ class _AdminDashboardState extends State<AdminDashboard> {
       backgroundColor: AppConstants.background,
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: _fetchAnalytics,
+          onRefresh: () async {
+            final authProvider = Provider.of<AuthProvider>(context, listen: false);
+            await Future.wait([
+              authProvider.refreshProfile(),
+              _fetchAnalytics(),
+            ]);
+          },
           color: AppConstants.primary,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),

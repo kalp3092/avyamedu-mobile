@@ -39,6 +39,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late TextEditingController _lastNameController;
   late TextEditingController _phoneController;
   late TextEditingController _orgNameController;
+  bool _orgNameDirty = false;
+  String _lastSyncedOrgName = '';
+  bool _isSyncingOrgName = false;
   bool _isSaving = false;
   bool _isChangingLanguage = false;
   bool _uploadingOrgLogo = false;
@@ -90,14 +93,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _firstNameController = TextEditingController(text: user?.firstName ?? '');
     _lastNameController = TextEditingController(text: user?.lastName ?? '');
     _phoneController = TextEditingController(text: user?.phone ?? '');
-    _orgNameController = TextEditingController(text: user?.orgName ?? '');
+    _lastSyncedOrgName = user?.orgName ?? '';
+    _orgNameController = TextEditingController(text: _lastSyncedOrgName);
+    _orgNameController.addListener(_onOrgNameChanged);
     if (widget.initialComplaintsView) {
       _view = _SettingsView.complaints;
       _fetchStudentComplaints();
     }
-    final roleLower = (user?.role?.toString() ?? '').trim().toLowerCase();
+    final roleLower = (user?.role ?? '').trim().toLowerCase();
     if (roleLower == 'teacher') {
       _fetchTeacherStats();
+    }
+  }
+
+  void _onOrgNameChanged() {
+    if (_isSyncingOrgName) return;
+    _orgNameDirty = _orgNameController.text != _lastSyncedOrgName;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final incomingOrgName = Provider.of<AuthProvider>(context).user?.orgName ?? '';
+    if (incomingOrgName != _lastSyncedOrgName) {
+      _lastSyncedOrgName = incomingOrgName;
+      if (!_orgNameDirty && _orgNameController.text != incomingOrgName) {
+        _isSyncingOrgName = true;
+        _orgNameController.value = TextEditingValue(
+          text: incomingOrgName,
+          selection: TextSelection.collapsed(offset: incomingOrgName.length),
+        );
+        _isSyncingOrgName = false;
+      }
     }
   }
 
@@ -118,6 +145,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _firstNameController.dispose();
     _lastNameController.dispose();
     _phoneController.dispose();
+    _orgNameController.removeListener(_onOrgNameChanged);
     _orgNameController.dispose();
     super.dispose();
   }
@@ -327,7 +355,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: 'Organization Settings',
             subtitle: 'Add or edit your organization photo/logo and display name',
             onTap: () {
-              _orgNameController.text = user?.orgName ?? '';
+              final currentOrgName = user?.orgName ?? '';
+              _lastSyncedOrgName = currentOrgName;
+              _orgNameDirty = false;
+              _isSyncingOrgName = true;
+              _orgNameController.value = TextEditingValue(
+                text: currentOrgName,
+                selection: TextSelection.collapsed(offset: currentOrgName.length),
+              );
+              _isSyncingOrgName = false;
               setState(() => _view = _SettingsView.orgBranding);
             },
           ),
@@ -367,19 +403,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           onTap: () => setState(() => _view = _SettingsView.language),
         ),
         const SizedBox(height: AppConstants.spaceSm),
-        if (roleLower == 'admin') ...[
-          _menuTile(
-            icon: Icons.apartment_rounded,
-            iconColor: AppConstants.primary,
-            title: 'Organization Settings',
-            subtitle: 'Add or edit your organization photo/logo and display name',
-            onTap: () {
-              _orgNameController.text = user?.orgName ?? '';
-              setState(() => _view = _SettingsView.orgBranding);
-            },
-          ),
-          const SizedBox(height: AppConstants.spaceSm),
-        ],
         if (roleLower == 'teacher') ...[
           _menuTile(
             icon: Icons.group_add_outlined,
@@ -1256,7 +1279,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       final apiService = Provider.of<ApiService>(context, listen: false);
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
-      await apiService.uploadOrgLogo(bytes, picked.name);
+      final uploadRes = await apiService.uploadOrgLogo(bytes, picked.name);
+      final uploadedUrl = (uploadRes['org_logo_url'] ?? uploadRes['url'])?.toString();
+      if (uploadedUrl != null && uploadedUrl.isNotEmpty) {
+        await authProvider.updateOrgInfo(orgLogoUrl: uploadedUrl);
+      }
       await authProvider.refreshProfile();
       final newUrl = authProvider.user?.orgLogoUrl;
       if (newUrl != null && newUrl.isNotEmpty) {
@@ -1289,6 +1316,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         if (oldUrl != null && oldUrl.isNotEmpty) {
           await CacheService.remove(LaunchLogoOverlay.logoCacheKey(oldUrl));
         }
+        await authProvider.updateOrgInfo(clearOrgLogo: true);
         await authProvider.refreshProfile();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -1324,6 +1352,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
       final res = await apiService.patch('/organizations/me/branding', {'name': trimmed});
       if (res.statusCode == 200) {
+        _orgNameDirty = false;
+        _lastSyncedOrgName = trimmed;
+        await authProvider.updateOrgInfo(orgName: trimmed);
         await authProvider.refreshProfile();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
