@@ -445,6 +445,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
           file.bytes!,
           file.name,
           offset: offset,
+          limit: 10,
           targetGrade: targetGrade,
           targetSection: targetSection,
         );
@@ -467,8 +468,14 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
       if (mounted) await _showImportResult(imported, failed, errors);
     } catch (e) {
       if (!mounted) return;
-      final msg = e.toString().replaceFirst('Exception: ', '');
-      _showMessage(msg.isEmpty ? l10n.adminUsersImportFailed : msg, error: true);
+      final raw = e.toString().replaceFirst('Exception: ', '').trim();
+      final msg = raw.isEmpty ? l10n.adminUsersImportFailed : raw;
+      if (imported > 0) {
+        errors.add({'row': imported + failed + 1, 'name': 'Batch error', 'message': msg});
+        await _showImportResult(imported, failed, errors);
+      } else {
+        _showMessage(msg, error: true);
+      }
     }
     if (mounted) setState(() => _isImporting = false);
   }

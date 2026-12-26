@@ -355,31 +355,38 @@ class ApiService {
     List<int> bytes,
     String filename, {
     int offset = 0,
-    int limit = 25,
+    int limit = 10,
     String? targetGrade,
     String? targetSection,
   }) async {
-    final uri = Uri.parse('${AppConstants.baseUrl}/admin/bulk-import');
-    final request = http.MultipartRequest('POST', uri);
-    if (_token != null) {
-      request.headers['Authorization'] = 'Bearer $_token';
+    Future<http.Response> sendOnce() async {
+      final uri = Uri.parse('${AppConstants.baseUrl}/admin/bulk-import');
+      final request = http.MultipartRequest('POST', uri);
+      if (_token != null) {
+        request.headers['Authorization'] = 'Bearer $_token';
+      }
+      request.fields['role'] = role;
+      request.fields['offset'] = '$offset';
+      request.fields['limit'] = '$limit';
+      if (targetGrade != null && targetSection != null && targetGrade.isNotEmpty && targetSection.isNotEmpty) {
+        request.fields['target_grade'] = targetGrade;
+        request.fields['target_section'] = targetSection;
+        request.fields['target_class'] = '$targetGrade-$targetSection';
+      }
+      request.files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
+      final streamedResponse = await request.send();
+      return await http.Response.fromStream(streamedResponse);
     }
-    request.fields['role'] = role;
-    request.fields['offset'] = '$offset';
-    request.fields['limit'] = '$limit';
-    if (targetGrade != null && targetSection != null && targetGrade.isNotEmpty && targetSection.isNotEmpty) {
-      request.fields['target_grade'] = targetGrade;
-      request.fields['target_section'] = targetSection;
-      request.fields['target_class'] = '$targetGrade-$targetSection';
-    }
-    request.files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
 
-    final streamedResponse = await request.send();
-    final response = await http.Response.fromStream(streamedResponse);
+    var response = await sendOnce();
+    if (response.statusCode == 401 && await _tryRefresh()) {
+      response = await sendOnce();
+    }
     if (response.statusCode != 200) {
       String detail = 'Import failed (${response.statusCode})';
       try {
-        detail = (jsonDecode(response.body)['detail'] ?? detail).toString();
+        final decoded = jsonDecode(response.body);
+        detail = (decoded['detail'] ?? decoded['error'] ?? decoded['message'] ?? detail).toString();
       } catch (_) {}
       throw Exception(detail);
     }

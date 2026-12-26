@@ -320,24 +320,53 @@ class _TeacherManageStudentsScreenState extends State<TeacherManageStudentsScree
     final api = Provider.of<ApiService>(context, listen: false);
     try {
       final sortedIndices = _csvSelectedRows.toList()..sort();
-      final rows = sortedIndices.map((i) => _csvRows[i]).toList();
-      final res = await api.post('/students/bulk', {'students': rows});
-      if (res.statusCode == 200) {
-        final data = jsonDecode(res.body);
-        final results = (data['results'] as List);
-        final resultsMap = <int, Map<String, dynamic>>{};
-        for (var j = 0; j < results.length; j++) {
-          resultsMap[sortedIndices[j]] = results[j];
+      final allRows = sortedIndices.map((i) => _csvRows[i]).toList();
+      final resultsMap = <int, Map<String, dynamic>>{};
+      int successCount = 0;
+      String? firstError;
+      const chunkSize = 10;
+
+      for (int start = 0; start < allRows.length; start += chunkSize) {
+        final end = (start + chunkSize > allRows.length) ? allRows.length : start + chunkSize;
+        final chunkRows = allRows.sublist(start, end);
+        final res = await api.post('/students/bulk', {'students': chunkRows});
+        if (res.statusCode == 200) {
+          final data = jsonDecode(res.body);
+          final results = (data['results'] as List);
+          for (var j = 0; j < results.length; j++) {
+            final r = Map<String, dynamic>.from(results[j] as Map);
+            resultsMap[sortedIndices[start + j]] = r;
+            if (r['success'] == true) {
+              successCount++;
+            } else {
+              firstError ??= r['error']?.toString();
+            }
+          }
+        } else {
+          String reason = 'Import failed (${res.statusCode})';
+          try {
+            final body = jsonDecode(res.body);
+            reason = (body['detail'] ?? body['error'] ?? body['message'] ?? reason).toString();
+          } catch (_) {}
+          if (mounted) _showMessage(reason, error: true);
+          break;
         }
-        final successCount = results.where((r) => r['success'] == true).length;
+      }
+
+      if (mounted) {
         setState(() => _csvResults = resultsMap);
-        _showMessage(l10n.teacherStudentsImportedCount(successCount, rows.length));
+        if (firstError != null && successCount < allRows.length) {
+          _showMessage('Imported $successCount/${allRows.length}. Error: $firstError', error: true);
+        } else if (resultsMap.isNotEmpty) {
+          _showMessage(l10n.teacherStudentsImportedCount(successCount, allRows.length));
+        }
         _refreshAll();
-      } else {
-        _showMessage(l10n.teacherStudentsBulkImportFailed, error: true);
       }
     } catch (e) {
-      _showMessage(l10n.teacherStudentsBulkImportFailed, error: true);
+      if (mounted) {
+        final msg = e.toString().replaceFirst('Exception: ', '').trim();
+        _showMessage(msg.isEmpty ? l10n.teacherStudentsBulkImportFailed : msg, error: true);
+      }
     }
     if (mounted) setState(() => _importingCsv = false);
   }
