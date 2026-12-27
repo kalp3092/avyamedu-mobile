@@ -14,8 +14,8 @@ String _resolveBaseUrl() {
 
 class AppConstants {
   // Bump this string every time you publish a new release to Play Store.
-  static const String appVersion = '1.0.3';
-  static const int appBuildNumber = 4;
+  static const String appVersion = '1.0.4';
+  static const int appBuildNumber = 5;
 
   // Uploads are stored in the D1 database (R2 is not enabled), which caps a
   // single row at about 2 MB. Raise this only after enabling R2 on the backend.
