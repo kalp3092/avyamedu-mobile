@@ -2241,7 +2241,14 @@ class _ClassAssignmentsSheetState extends State<_ClassAssignmentsSheet> {
                     ),
                     items: [
                       const DropdownMenuItem(value: '', child: Text('No Class Teacher (Optional)', style: TextStyle(fontSize: 12))),
-                      ...widget.teachersList.map((t) {
+                      ...widget.teachersList.where((t) {
+                        final tid = t['id'].toString();
+                        if (tid == _classTeacherId) return true;
+                        final tSubs = (t['subjects'] as List?)?.map((e) => e.toString()).toList() ?? [];
+                        final tClasses = (t['assigned_classes'] as List?)?.map((e) => e.toString()).toList() ?? [];
+                        final isGeneral = tSubs.contains('General');
+                        return isGeneral || tClasses.isEmpty || tClasses.contains(classKey);
+                      }).map((t) {
                         final name = (t['full_name'] ?? '${t['first_name'] ?? ''} ${t['last_name'] ?? ''}').toString().trim();
                         return DropdownMenuItem(
                           value: t['id'].toString(),
@@ -2326,7 +2333,15 @@ class _ClassAssignmentsSheetState extends State<_ClassAssignmentsSheet> {
                           .toSet();
                       final eligibleTeachers = widget.teachersList.where((t) {
                         final tid = t['id'].toString();
-                        return !usedElsewhere.contains(tid) || tid == currentTid;
+                        if (tid == currentTid) return true;
+                        if (usedElsewhere.contains(tid)) return false;
+                        final tSubs = (t['subjects'] as List?)?.map((e) => e.toString()).toList() ?? [];
+                        final tClasses = (t['assigned_classes'] as List?)?.map((e) => e.toString()).toList() ?? [];
+                        final isGeneral = tSubs.contains('General');
+                        if (isGeneral) return true;
+                        final matchesSubject = tSubs.contains(sub);
+                        final matchesClass = tClasses.isEmpty || tClasses.contains(classKey);
+                        return matchesSubject && matchesClass;
                       }).toList();
                       final validTid = eligibleTeachers.any((t) => t['id'].toString() == currentTid) ? currentTid : null;
                       return Container(
