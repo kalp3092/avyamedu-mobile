@@ -59,6 +59,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     }
     if (user?.subjects != null && user!.subjects!.isNotEmpty) {
       _subjects = List<String>.from(user.subjects!);
+    } else if (_assignedClasses.isNotEmpty) {
+      _subjects = ['General'];
     }
     _selectedClass = _assignedClasses.isNotEmpty ? _assignedClasses.first : '';
     _selectedSubject = _subjects.isNotEmpty ? _subjects.first : '';
@@ -125,7 +127,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   // their session started, without this screen needing its own fetch logic.
   void _syncAssignmentsFromUser(UserProfile? user) {
     final liveClasses = (user?.assignedClasses?.isNotEmpty ?? false) ? user!.assignedClasses! : _assignedClasses;
-    final liveSubjects = (user?.subjects?.isNotEmpty ?? false) ? user!.subjects! : _subjects;
+    final rawLiveSubjects = (user?.subjects?.isNotEmpty ?? false) ? user!.subjects! : _subjects;
+    final liveSubjects = rawLiveSubjects.isNotEmpty ? rawLiveSubjects : (liveClasses.isNotEmpty ? ['General'] : <String>[]);
     final classesChanged = _listsDiffer(liveClasses, _assignedClasses);
     final subjectsChanged = _listsDiffer(liveSubjects, _subjects);
     if (!classesChanged && !subjectsChanged && _students.isNotEmpty) return;

@@ -42,6 +42,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
   List<String> get _classOptionStrings => _classes.map((c) => '${c['grade']}-${c['section']}').toList();
 
   static const List<String> _kDefaultSubjects = [
+    'General',
     'Mathematics',
     'Science',
     'English',
@@ -760,7 +761,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
             if (teacherId != null) {
               final currentClasses = classSubjects.keys.toSet();
               for (final cls in originalClasses.where((c) => !currentClasses.contains(c))) {
-                await api.put('/teacher-assignments/$teacherId/$cls', {'subjects': <String>[]});
+                await api.put('/teacher-assignments/$teacherId/$cls', {'subjects': <String>[], 'remove_class': true});
               }
               for (final entry in classSubjects.entries) {
                 await api.put('/teacher-assignments/$teacherId/${entry.key}', {'subjects': entry.value});
@@ -984,6 +985,27 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                   IconButton(icon: const Icon(Icons.delete_outline, size: 18, color: AppConstants.error), onPressed: () => _deleteClass(cls)),
                 ],
               ),
+              if ((cls['class_teacher_name']?.toString().trim() ?? '').isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppConstants.primary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.person_outline, size: 13, color: AppConstants.primary),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Class Teacher: ${cls['class_teacher_name']}',
+                        style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppConstants.primary)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               if (assignments.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Wrap(
@@ -2063,6 +2085,7 @@ class _ClassAssignmentsSheet extends StatefulWidget {
 class _ClassAssignmentsSheetState extends State<_ClassAssignmentsSheet> {
   late final List<String> _selectedSubjects;
   late final Map<String, String> _subjectTeachers;
+  String? _classTeacherId;
   final List<String> _localCustomSubjects = [];
   final _customSubjectCtrl = TextEditingController();
   bool _saving = false;
@@ -2073,6 +2096,8 @@ class _ClassAssignmentsSheetState extends State<_ClassAssignmentsSheet> {
     super.initState();
     _selectedSubjects = [];
     _subjectTeachers = {};
+    final ct = widget.cls['class_teacher_id']?.toString().trim() ?? '';
+    _classTeacherId = ct.isNotEmpty ? ct : null;
     final existing = (widget.cls['assignments'] as List?) ?? [];
     for (final a in existing) {
       final sub = a['subject']?.toString().trim() ?? '';
@@ -2129,6 +2154,7 @@ class _ClassAssignmentsSheetState extends State<_ClassAssignmentsSheet> {
     final api = Provider.of<ApiService>(context, listen: false);
     try {
       final payload = {
+        'class_teacher_id': (_classTeacherId?.isNotEmpty ?? false) ? _classTeacherId : null,
         'assignments': _selectedSubjects.map((sub) => {
           'subject': sub,
           'teacher_id': (_subjectTeachers[sub]?.isNotEmpty ?? false) ? _subjectTeachers[sub] : null,
@@ -2202,6 +2228,35 @@ class _ClassAssignmentsSheetState extends State<_ClassAssignmentsSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
+                    'CLASS TEACHER (1 PER CLASS, CAN TAKE ATTENDANCE)',
+                    style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppConstants.onSurfaceVariant)),
+                  ),
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<String>(
+                    value: widget.teachersList.any((t) => t['id'].toString() == _classTeacherId) ? (_classTeacherId ?? '') : '',
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      isDense: true,
+                      contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    ),
+                    items: [
+                      const DropdownMenuItem(value: '', child: Text('No Class Teacher (Optional)', style: TextStyle(fontSize: 12))),
+                      ...widget.teachersList.map((t) {
+                        final name = (t['full_name'] ?? '${t['first_name'] ?? ''} ${t['last_name'] ?? ''}').toString().trim();
+                        return DropdownMenuItem(
+                          value: t['id'].toString(),
+                          child: Text(name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+                        );
+                      }),
+                    ],
+                    onChanged: (val) {
+                      setState(() {
+                        _classTeacherId = (val == null || val.isEmpty) ? null : val;
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
                     l10n.adminUsersSelectSubjects,
                     style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppConstants.onSurfaceVariant)),
                   ),
@@ -2265,7 +2320,15 @@ class _ClassAssignmentsSheetState extends State<_ClassAssignmentsSheet> {
                     const SizedBox(height: 8),
                     ..._selectedSubjects.map((sub) {
                       final currentTid = _subjectTeachers[sub];
-                      final validTid = widget.teachersList.any((t) => t['id'].toString() == currentTid) ? currentTid : null;
+                      final usedElsewhere = _subjectTeachers.entries
+                          .where((e) => e.key != sub && e.value.isNotEmpty)
+                          .map((e) => e.value)
+                          .toSet();
+                      final eligibleTeachers = widget.teachersList.where((t) {
+                        final tid = t['id'].toString();
+                        return !usedElsewhere.contains(tid) || tid == currentTid;
+                      }).toList();
+                      final validTid = eligibleTeachers.any((t) => t['id'].toString() == currentTid) ? currentTid : null;
                       return Container(
                         margin: const EdgeInsets.only(bottom: 8),
                         padding: const EdgeInsets.all(10),
@@ -2288,7 +2351,7 @@ class _ClassAssignmentsSheetState extends State<_ClassAssignmentsSheet> {
                               ),
                               items: [
                                 DropdownMenuItem(value: '', child: Text(l10n.adminUsersNoTeacherOptional, style: const TextStyle(fontSize: 12))),
-                                ...widget.teachersList.map((t) {
+                                ...eligibleTeachers.map((t) {
                                   final name = (t['full_name'] ?? '${t['first_name'] ?? ''} ${t['last_name'] ?? ''}').toString().trim();
                                   final tSubs = (t['subjects'] as List?)?.map((e) => e.toString()).toList() ?? [];
                                   final teachesThis = tSubs.contains(sub);
