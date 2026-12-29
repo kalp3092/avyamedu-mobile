@@ -1,14 +1,10 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
-import 'package:share_plus/share_plus.dart';
-import '../constants.dart';
+import '../l10n/generated/app_localizations.dart';
 import 'download_helper.dart';
 
 // Shared PDF/CSV export helpers for Performance Reports — handles PDF preview/save
@@ -39,6 +35,7 @@ Future<void> exportReportPdf({
   required List<PdfTableSection> tables,
   required String filename,
 }) async {
+  final noDataText = Localizations.of<AppLocalizations>(context, AppLocalizations)?.commonNoDataAvailable ?? 'No data available.';
   final doc = pw.Document();
   doc.addPage(
     pw.MultiPage(
@@ -68,7 +65,7 @@ Future<void> exportReportPdf({
           pw.Text(t.heading, style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
           pw.SizedBox(height: 6),
           if (t.rows.isEmpty)
-            pw.Text('No data available.', style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600))
+            pw.Text(noDataText, style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600))
           else
             pw.TableHelper.fromTextArray(
               headers: t.columns,

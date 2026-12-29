@@ -3241,4 +3241,802 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get studentComplaintsSave => 'Save Complaints';
+
+  @override
+  String get settingsEmailLabel => 'Email';
+
+  @override
+  String get settingsEmailInvalid => 'Please enter a valid email address.';
+
+  @override
+  String get settingsPhoneOptionalHint => 'Phone Number (optional)';
+
+  @override
+  String get settingsPhoneInvalid => 'Please enter a valid phone number.';
+
+  @override
+  String get settingsPasswordSecurityHeader => 'Password & Security';
+
+  @override
+  String get settingsCurrentPassword => 'Current Password';
+
+  @override
+  String get settingsCurrentPasswordRequired =>
+      'Current password is required to change email, phone, or password.';
+
+  @override
+  String get settingsNewPassword => 'New Password (optional)';
+
+  @override
+  String get settingsConfirmNewPassword => 'Confirm New Password';
+
+  @override
+  String get settingsPasswordTooShort =>
+      'Password must be at least 8 characters.';
+
+  @override
+  String get settingsPasswordsDoNotMatch => 'New passwords do not match.';
+
+  @override
+  String get settingsShowPassword => 'Show password';
+
+  @override
+  String get settingsHidePassword => 'Hide password';
+
+  @override
+  String get notificationJustNow => 'Now';
+
+  @override
+  String get notificationMessageHeader => 'Message';
+
+  @override
+  String get notificationNoAdditionalText => 'No additional message text.';
+
+  @override
+  String get notificationBackToNotifications => 'Back to Notifications';
+
+  @override
+  String get notificationTypeAttendance => 'Attendance';
+
+  @override
+  String get notificationTypeHomework => 'Homework';
+
+  @override
+  String get notificationTypeLeave => 'Leave Update';
+
+  @override
+  String get notificationTypeResult => 'Exam Result';
+
+  @override
+  String get notificationTypeTest => 'Class Test';
+
+  @override
+  String get notificationTypeChat => 'Message';
+
+  @override
+  String get notificationTypeSchedule => 'Timetable';
+
+  @override
+  String get notificationTypeAnnouncement => 'Announcement';
+
+  @override
+  String get notificationTypeStudyMaterial => 'Study Material';
+
+  @override
+  String get notificationTypeGeneral => 'General Alert';
+
+  @override
+  String get notificationsTriggeringTest => 'Triggering test notification...';
+
+  @override
+  String get notificationsSendTestTooltip => 'Send Test Notification';
+
+  @override
+  String get notificationsOffBanner =>
+      'Notifications are off. Tap to enable phone alerts.';
+
+  @override
+  String get notificationsEnableButton => 'Enable';
+
+  @override
+  String get greetingMorning => 'Good Morning';
+
+  @override
+  String get greetingAfternoon => 'Good Afternoon';
+
+  @override
+  String get greetingEvening => 'Good Evening';
+
+  @override
+  String get commonTryAgain => 'Try Again';
+
+  @override
+  String get commonEdit => 'Edit';
+
+  @override
+  String get commonAdd => 'Add';
+
+  @override
+  String get commonNoDataAvailable => 'No data available';
+
+  @override
+  String get commonNoDataYet => 'No data yet';
+
+  @override
+  String get commonNetworkError => 'Network error. Please try again.';
+
+  @override
+  String get commonUnknown => 'Unknown';
+
+  @override
+  String get commonTeacherFallback => 'Teacher';
+
+  @override
+  String get commonGeneralSubject => 'General';
+
+  @override
+  String get commonUserFallback => 'User';
+
+  @override
+  String get launchPoweredBy => 'Powered by Avyam Edu';
+
+  @override
+  String get studentDashAbsentTodayTitle => 'Absent Today';
+
+  @override
+  String get studentDashAbsentTodaySubtitle =>
+      'You have been marked absent today. Tap to view full details.';
+
+  @override
+  String get studentDashTapForDetails => 'Tap to view details';
+
+  @override
+  String get studentDashSubjectMastery => 'Subject Mastery';
+
+  @override
+  String get studentDashTestDistribution => 'Test Distribution';
+
+  @override
+  String get studentDashAttendanceShort => 'Attd.';
+
+  @override
+  String get studentDashTeacherRemarksTitle => 'Teacher Remarks';
+
+  @override
+  String studentDashPointsSuffix(int points) {
+    return '$points pts';
+  }
+
+  @override
+  String get absenceDetailsTitle => 'Absence Details';
+
+  @override
+  String get absenceDetailsSubtitle =>
+      'Complete history of your absent records';
+
+  @override
+  String get absenceDetailsEmpty =>
+      'No absences recorded! Keep up the great attendance.';
+
+  @override
+  String get absenceDetailsLoadError => 'Could not load absence details.';
+
+  @override
+  String get absenceDetailsDateTime => 'Date & Time';
+
+  @override
+  String get absenceDetailsSubject => 'Subject';
+
+  @override
+  String get absenceDetailsClass => 'Class';
+
+  @override
+  String get absenceDetailsTeacher => 'Assigned Teacher';
+
+  @override
+  String absenceDetailsTotalCount(int count) {
+    return '$count Absence(s)';
+  }
+
+  @override
+  String get forceUpdateTitle => 'Update Required';
+
+  @override
+  String get forceUpdateBody =>
+      'A newer version of the app is available. Please update to continue using Avyam Edu.';
+
+  @override
+  String forceUpdateVersion(String version) {
+    return 'Current version: $version';
+  }
+
+  @override
+  String get forceUpdateButton => 'Update on Play Store';
+
+  @override
+  String get appUpdateAvailableTitle => 'Update Available';
+
+  @override
+  String appUpdateBody(String versionSuffix) {
+    return 'A new update of Avyam Edu is available on the Google Play Store.$versionSuffix';
+  }
+
+  @override
+  String get appUpdateSubtitle =>
+      'Please update to get the latest features, performance improvements, and bug fixes.';
+
+  @override
+  String get appUpdateLater => 'Later';
+
+  @override
+  String get appUpdateNow => 'Update';
+
+  @override
+  String get settingsOrgTitle => 'Organization Settings';
+
+  @override
+  String get settingsOrgSubtitle =>
+      'Add or edit your organization photo/logo and display name';
+
+  @override
+  String get settingsOrgLogoTitle => 'Organization Photo / Logo';
+
+  @override
+  String get settingsOrgLogoHint =>
+      'PNG, JPG, WEBP or GIF up to 2 MB. Shown across the website and mobile app.';
+
+  @override
+  String get settingsOrgLogoTooLarge => 'Logo image must be 2 MB or smaller.';
+
+  @override
+  String get settingsOrgLogoUpdated =>
+      'Organization logo updated successfully!';
+
+  @override
+  String get settingsOrgLogoRemoved => 'Organization logo removed.';
+
+  @override
+  String get settingsOrgLogoUploadBtn => 'Upload Logo';
+
+  @override
+  String get settingsOrgLogoChangeBtn => 'Change Logo';
+
+  @override
+  String get settingsOrgLogoUploading => 'Uploading...';
+
+  @override
+  String get settingsOrgLogoRemoveBtn => 'Remove';
+
+  @override
+  String get settingsOrgNameTitle => 'Organization Display Name';
+
+  @override
+  String get settingsOrgNameHint => 'Enter your school or organization name';
+
+  @override
+  String get settingsOrgNameEmpty => 'Organization name cannot be empty.';
+
+  @override
+  String get settingsOrgNameUpdated =>
+      'Organization name updated successfully!';
+
+  @override
+  String get settingsOrgSaveChanges => 'Save Changes';
+
+  @override
+  String settingsComplaintsTotal(int count) {
+    return 'Total Remarks: $count';
+  }
+
+  @override
+  String get settingsComplaintsSubtitle =>
+      'Review the feedback provided by your teachers below.';
+
+  @override
+  String get settingsComplaintsLoadFailed => 'Failed to load remarks';
+
+  @override
+  String get settingsComplaintsConnectError => 'Error connecting to server';
+
+  @override
+  String get settingsComplaintsDefaultLine => 'Remark recorded by teacher.';
+
+  @override
+  String get accountSwitchLinkedRoles => 'LINKED ROLES (1-TAP SWITCH)';
+
+  @override
+  String get accountSwitchSavedAccounts => 'SAVED ACCOUNTS';
+
+  @override
+  String get loginChooseRoleTitle => 'Choose Account Role';
+
+  @override
+  String get loginSelectStudentTitle => 'Select Student Profile';
+
+  @override
+  String get loginMultiRoleSubtitle =>
+      'Multiple roles are linked to these credentials. Select how you want to continue:';
+
+  @override
+  String get loginMultiStudentSubtitle =>
+      'Multiple students are registered under this mobile number. Select a profile to continue:';
+
+  @override
+  String get pieChartTotalTests => 'TESTS';
+
+  @override
+  String pieChartTestsCount(int count) {
+    return '$count tests';
+  }
+
+  @override
+  String pieChartSummary(int total, int subjects) {
+    return 'Total: $total tests across $subjects subjects';
+  }
+
+  @override
+  String areaChartTarget(int pct) {
+    return 'Target ($pct%)';
+  }
+
+  @override
+  String get radarNoSubjectData => 'No subject data available';
+
+  @override
+  String get reportPresetWeek => 'Last Week';
+
+  @override
+  String get reportPresetMonth => 'Last Month';
+
+  @override
+  String get reportPreset3Months => 'Last 3 Months';
+
+  @override
+  String get reportPresetJoining => 'Since Joining';
+
+  @override
+  String get reportPresetCustom => 'Custom Range';
+
+  @override
+  String get addOrgTitle => 'Add Organisation';
+
+  @override
+  String get addOrgNameLabel => 'Organisation Name *';
+
+  @override
+  String get addOrgNameMinError => 'Enter at least 2 characters';
+
+  @override
+  String get addOrgPlanLabel => 'Plan';
+
+  @override
+  String get addOrgPlanStandard => 'Standard';
+
+  @override
+  String get addOrgPlanFree => 'Free';
+
+  @override
+  String get addOrgPlanEnterprise => 'Enterprise';
+
+  @override
+  String get addOrgOwnerLabel => 'Owner / Admin Name';
+
+  @override
+  String get addOrgAdminEmailLabel => 'Admin Email *';
+
+  @override
+  String get addOrgAdminPasswordLabel => 'Admin Password * (min 8 chars)';
+
+  @override
+  String get addOrgGeneratePassword => 'Generate password';
+
+  @override
+  String get addOrgCreateButton => 'Create Organisation';
+
+  @override
+  String get editOrgTitle => 'Edit Organization';
+
+  @override
+  String get editOrgDiscardTitle => 'Discard changes?';
+
+  @override
+  String get editOrgDiscardBody =>
+      'You have unsaved edits to this organization. Leaving now will discard them.';
+
+  @override
+  String get editOrgKeepEditing => 'Keep editing';
+
+  @override
+  String get editOrgDiscard => 'Discard';
+
+  @override
+  String get editOrgReset => 'Reset';
+
+  @override
+  String get editOrgProfileSection => 'Organization Profile';
+
+  @override
+  String get editOrgProfileSubtitle => 'Core identity and subscription tier';
+
+  @override
+  String get editOrgOwnerSection => 'Owner & Contact';
+
+  @override
+  String get editOrgOwnerSubtitle =>
+      'Primary point of contact and billing details';
+
+  @override
+  String get editOrgLocationSection => 'Location';
+
+  @override
+  String get editOrgLocationSubtitle => 'Campus street address and region';
+
+  @override
+  String get editOrgAdminSection => 'Admin Access & Security';
+
+  @override
+  String get editOrgAdminSubtitle =>
+      'Reset the organization admin login password';
+
+  @override
+  String get editOrgGenerateStrongPassword => 'Generate strong password';
+
+  @override
+  String get editOrgCopyPassword => 'Copy password';
+
+  @override
+  String get editOrgPasswordCopied => 'Admin password copied to clipboard';
+
+  @override
+  String get editOrgUpdated => 'Organization updated';
+
+  @override
+  String get editOrgAndPasswordUpdated =>
+      'Organization & admin password updated';
+
+  @override
+  String get editOrgNameRequired => 'Organization name is required';
+
+  @override
+  String get editOrgNameHint => 'e.g. Sunrise Public School';
+
+  @override
+  String get editOrgWebsiteLabel => 'Website URL';
+
+  @override
+  String get editOrgOwnerNameLabel => 'Owner Name';
+
+  @override
+  String get editOrgOwnerPhoneLabel => 'Owner Phone';
+
+  @override
+  String get editOrgContactEmailLabel => 'Contact Email';
+
+  @override
+  String get editOrgContactPhoneLabel => 'Contact Phone';
+
+  @override
+  String get editOrgStreetAddressLabel => 'Street Address';
+
+  @override
+  String get editOrgStreetAddressHint => 'Building, street, landmark';
+
+  @override
+  String get editOrgAdminAccountLabel => 'Admin Account';
+
+  @override
+  String get editOrgNewAdminPasswordLabel => 'New Admin Password';
+
+  @override
+  String get editOrgPasswordHelper =>
+      'Leave blank to keep the current password unchanged.';
+
+  @override
+  String get editOrgSubscriptionPlan => 'Subscription Plan';
+
+  @override
+  String get orgsAddOrg => 'Add Org';
+
+  @override
+  String get orgsPauseTitle => 'Pause organisation';
+
+  @override
+  String get orgsPauseBody =>
+      'Admins, teachers and students will be blocked until the pause ends.';
+
+  @override
+  String get orgsPauseOneMonth => '1 month';
+
+  @override
+  String get orgsPausePickDate => 'Pick an end date';
+
+  @override
+  String orgsPauseUntil(String date) {
+    return 'Until $date';
+  }
+
+  @override
+  String get orgsPauseReasonHint => 'Reason (optional)';
+
+  @override
+  String get orgsPauseButton => 'Pause';
+
+  @override
+  String get orgsResumeButton => 'Resume';
+
+  @override
+  String get orgsPausedToast => 'Organisation paused';
+
+  @override
+  String get orgsResumedToast => 'Organisation resumed';
+
+  @override
+  String get orgsDeletedToast => 'Organisation deleted';
+
+  @override
+  String get orgsDeleteTitle => 'Delete organisation';
+
+  @override
+  String get orgsDeleteBody =>
+      'This permanently deletes the organisation and ALL its data (students, teachers, classes, homework, results, chats…). This cannot be undone.';
+
+  @override
+  String orgsDeleteConfirmPrompt(String name) {
+    return 'Type \"$name\" to confirm:';
+  }
+
+  @override
+  String statsSelectedDate(String date) {
+    return 'Selected: $date';
+  }
+
+  @override
+  String get statsNoTestsOnDate => 'No tests on this date';
+
+  @override
+  String statsTestsRecordedCount(int count) {
+    return '$count test result(s) recorded';
+  }
+
+  @override
+  String statsAttMarksSummary(String att, String marks) {
+    return 'Att: $att% • Marks: $marks%';
+  }
+
+  @override
+  String get adminUsersImportTargetTitle => 'Target Class for Import';
+
+  @override
+  String get adminUsersImportTargetSubtitle =>
+      'All students in the spreadsheet will be added to this class, regardless of what class is written in the file.';
+
+  @override
+  String get adminUsersExistingClass => 'Existing Class';
+
+  @override
+  String get adminUsersCreateNew => '+ Create New';
+
+  @override
+  String get adminUsersSelectClass => 'Select Class';
+
+  @override
+  String adminUsersClassStudentsCount(String cls, int count) {
+    return 'Class $cls ($count students)';
+  }
+
+  @override
+  String get adminUsersChooseFile => 'Choose File';
+
+  @override
+  String get adminUsersAddSubjectTitle => 'Add Subject';
+
+  @override
+  String get adminUsersAddSubjectPrompt =>
+      'Enter the name of the subject to assign to this teacher:';
+
+  @override
+  String get adminUsersSubjectNameLabel => 'Subject Name';
+
+  @override
+  String get adminUsersAddAndAssign => 'Add & Assign';
+
+  @override
+  String adminUsersStdPrefix(String cls) {
+    return 'Std $cls';
+  }
+
+  @override
+  String get fileLimitExceeded =>
+      'File exceeds 2 MB limit. Please select a smaller or compressed document.';
+
+  @override
+  String get filesLimitExceeded =>
+      'One or more files exceed the 2 MB limit and were skipped.';
+
+  @override
+  String get chatFilesLimitExceeded =>
+      'One or more files exceed the 2 MB limit and cannot be attached.';
+
+  @override
+  String get docOpenFailed => 'Could not open document';
+
+  @override
+  String get cameraOpenFailed =>
+      'Could not open camera. Please check permissions.';
+
+  @override
+  String get teacherTestsUploadQuestionPaper => 'Upload Question Paper';
+
+  @override
+  String get teacherTestsUploadAnswerKey => 'Upload Answer Key';
+
+  @override
+  String get teacherTestsChooseFromStorage =>
+      'Choose PDF, Word doc, or image file from storage';
+
+  @override
+  String get teacherTestsTakeCamera => 'Take from Camera Directly';
+
+  @override
+  String get teacherTestsCaptureCamera =>
+      'Capture document or page photo using camera';
+
+  @override
+  String get teacherAttendanceCustomComplaintHint =>
+      'Write any custom complaint or remark...';
+
+  @override
+  String get downloadShareAction => 'Share';
+
+  @override
+  String downloadSavedMessage(String fileName) {
+    return 'Downloaded $fileName';
+  }
+
+  @override
+  String downloadSaveFailed(String fileName) {
+    return 'Failed to save $fileName';
+  }
+
+  @override
+  String downloadSaveDialogTitle(String fileName) {
+    return 'Save $fileName';
+  }
+
+  @override
+  String get authLoginFailed => 'Login failed';
+
+  @override
+  String applyRequestFailedStatus(int statusCode) {
+    return 'Request failed ($statusCode).';
+  }
+
+  @override
+  String applyNetworkError(String error) {
+    return 'Network error: $error';
+  }
+
+  @override
+  String get teacherDashSliceHighest => 'Highest';
+
+  @override
+  String get teacherDashSliceAverage => 'Average';
+
+  @override
+  String get teacherDashSliceLowest => 'Lowest';
+
+  @override
+  String get teacherDashSlicePassRate => 'Pass Rate';
+
+  @override
+  String get orgsStatusSuspended => 'Suspended';
+
+  @override
+  String get orgsStatusPaused => 'Paused';
+
+  @override
+  String get orgsPausedUntilLabel => 'Paused until';
+
+  @override
+  String get orgsPauseReasonLabel => 'Pause reason';
+
+  @override
+  String get commonRequestFailed => 'Request failed';
+
+  @override
+  String get adminImportBatchError => 'Batch error';
+
+  @override
+  String get adminUsersStdClassLabel => 'Std / Class';
+
+  @override
+  String get adminUsersAddSubjectChip => '+ Add Subject';
+
+  @override
+  String get leaveStatusPending => 'Pending';
+
+  @override
+  String get leaveStatusApproved => 'Approved';
+
+  @override
+  String get leaveStatusRejected => 'Rejected';
+
+  @override
+  String get leaveTypeFullDay => 'Full Day';
+
+  @override
+  String get leaveTypeSingleDay => 'Single Day';
+
+  @override
+  String get leaveTypeMultiDay => 'Multi Day';
+
+  @override
+  String get leaveTypeHalfDay => 'Half Day';
+
+  @override
+  String get leaveTypeMedical => 'Medical';
+
+  @override
+  String get leaveTypeGeneral => 'Leave';
+
+  @override
+  String reportsDateRange(String start, String end) {
+    return '$start to $end';
+  }
+
+  @override
+  String teacherReportsPercentOfStudents(String pct) {
+    return '$pct% of students';
+  }
+
+  @override
+  String get reportCopiedClipboard =>
+      'Report copied — paste into a spreadsheet or notes app.';
+
+  @override
+  String teacherStudentsImportFailedStatus(int statusCode) {
+    return 'Import failed ($statusCode)';
+  }
+
+  @override
+  String teacherStudentsImportedPartialError(
+      int success, int total, String error) {
+    return 'Imported $success/$total. Error: $error';
+  }
+
+  @override
+  String get adminUsersAssignSubjectsTeachers => 'Assign Subjects & Teachers';
+
+  @override
+  String adminUsersAssignSubjectsSubtitle(String cls, int count) {
+    return 'Selected subjects will be assigned to all $count student(s) in Class $cls.';
+  }
+
+  @override
+  String adminUsersSubjectsCountSuffix(int count) {
+    return '$count Subject(s)';
+  }
+
+  @override
+  String get adminUsersSelectSubjects => 'Select Subjects';
+
+  @override
+  String get adminUsersAddCustomSubjectHint => 'Add custom subject...';
+
+  @override
+  String get adminUsersAssignTeachersToSubjects =>
+      'Assign Teachers to Subjects';
+
+  @override
+  String get adminUsersNoTeacherOptional => 'No teacher assigned (optional)';
+
+  @override
+  String get adminUsersSaveAssignments => 'Save Assignments';
+
+  @override
+  String get adminUsersAssignmentsSaved =>
+      'Class subjects and teachers updated.';
+
+  @override
+  String get adminUsersAssignmentsFailed => 'Failed to save class assignments.';
 }

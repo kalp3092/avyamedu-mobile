@@ -37,7 +37,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _firstNameController;
   late TextEditingController _lastNameController;
+  late TextEditingController _emailController;
   late TextEditingController _phoneController;
+  final _currentPasswordController = TextEditingController();
+  final _newPasswordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
+  bool _obscureCurrentPassword = true;
+  bool _obscureNewPassword = true;
+  bool _obscureConfirmPassword = true;
+  String? _credentialsError;
   late TextEditingController _orgNameController;
   bool _orgNameDirty = false;
   String _lastSyncedOrgName = '';
@@ -72,7 +80,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         if (mounted) {
           setState(() {
             _loadingStudentComplaints = false;
-            _complaintsError = 'Failed to load remarks';
+            _complaintsError = AppLocalizations.of(context).settingsComplaintsLoadFailed;
           });
         }
       }
@@ -80,7 +88,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (mounted) {
         setState(() {
           _loadingStudentComplaints = false;
-          _complaintsError = 'Error connecting to server';
+          _complaintsError = AppLocalizations.of(context).settingsComplaintsConnectError;
         });
       }
     }
@@ -92,6 +100,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final user = Provider.of<AuthProvider>(context, listen: false).user;
     _firstNameController = TextEditingController(text: user?.firstName ?? '');
     _lastNameController = TextEditingController(text: user?.lastName ?? '');
+    _emailController = TextEditingController(text: user?.email ?? '');
     _phoneController = TextEditingController(text: user?.phone ?? '');
     _lastSyncedOrgName = user?.orgName ?? '';
     _orgNameController = TextEditingController(text: _lastSyncedOrgName);
@@ -144,7 +153,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void dispose() {
     _firstNameController.dispose();
     _lastNameController.dispose();
+    _emailController.dispose();
     _phoneController.dispose();
+    _currentPasswordController.dispose();
+    _newPasswordController.dispose();
+    _confirmPasswordController.dispose();
     _orgNameController.removeListener(_onOrgNameChanged);
     _orgNameController.dispose();
     super.dispose();
@@ -170,7 +183,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final l10n = AppLocalizations.of(context);
     switch (_view) {
       case _SettingsView.orgBranding:
-        return 'Organization Settings';
+        return l10n.settingsOrgTitle;
       case _SettingsView.credentials:
         return l10n.settingsTitleCredentials;
       case _SettingsView.preferences:
@@ -213,18 +226,57 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _saveCredentials() async {
-    setState(() => _isSaving = true);
-    await Provider.of<AuthProvider>(context, listen: false).updateProfileLocal(
-      firstName: _firstNameController.text.trim(),
-      lastName: _lastNameController.text.trim(),
-      phone: _phoneController.text.trim(),
-    );
-    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final user = authProvider.user;
+
+    final firstName = _firstNameController.text.trim();
+    final lastName = _lastNameController.text.trim();
+    final email = _emailController.text.trim().toLowerCase();
+    final phone = _phoneController.text.trim();
+    final currentPassword = _currentPasswordController.text;
+    final newPassword = _newPasswordController.text;
+
+    final emailChanged = email != (user?.email ?? '').trim().toLowerCase();
+    final phoneChanged = phone != (user?.phone ?? '').trim();
+    final passwordChanged = newPassword.isNotEmpty;
+
+    if ((emailChanged || phoneChanged || passwordChanged) && currentPassword.isEmpty) {
+      setState(() => _credentialsError = l10n.settingsCurrentPasswordRequired);
+      return;
+    }
+
     setState(() {
-      _isSaving = false;
-      _view = _SettingsView.menu;
+      _isSaving = true;
+      _credentialsError = null;
     });
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).settingsProfileUpdated)));
+
+    final error = await authProvider.updateCredentials(
+      firstName: firstName,
+      lastName: lastName,
+      email: email,
+      phone: phone,
+      currentPassword: currentPassword.isNotEmpty ? currentPassword : null,
+      newPassword: newPassword.isNotEmpty ? newPassword : null,
+    );
+
+    if (!mounted) return;
+    if (error == null) {
+      _currentPasswordController.clear();
+      _newPasswordController.clear();
+      _confirmPasswordController.clear();
+      setState(() {
+        _isSaving = false;
+        _credentialsError = null;
+        _view = _SettingsView.menu;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.settingsProfileUpdated)));
+    } else {
+      setState(() {
+        _isSaving = false;
+        _credentialsError = error;
+      });
+    }
   }
 
   Future<void> _openPrivacyPolicy() async {
@@ -312,7 +364,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: AppConstants.spaceMd),
               Text(
-                user?.fullName ?? 'User',
+                user?.fullName ?? l10n.commonUserFallback,
                 style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppConstants.onSurface)),
               ),
               if (user?.orgName != null && user!.orgName!.isNotEmpty) ...[
@@ -352,8 +404,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _menuTile(
             icon: Icons.apartment_rounded,
             iconColor: AppConstants.primary,
-            title: 'Organization Settings',
-            subtitle: 'Add or edit your organization photo/logo and display name',
+            title: l10n.settingsOrgTitle,
+            subtitle: l10n.settingsOrgSubtitle,
             onTap: () {
               final currentOrgName = user?.orgName ?? '';
               _lastSyncedOrgName = currentOrgName;
@@ -384,7 +436,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
           iconColor: AppConstants.primary,
           title: l10n.settingsMenuCredentialsTitle,
           subtitle: l10n.settingsMenuCredentialsSubtitle,
-          onTap: () => setState(() => _view = _SettingsView.credentials),
+          onTap: () {
+            final u = Provider.of<AuthProvider>(context, listen: false).user;
+            _firstNameController.text = u?.firstName ?? '';
+            _lastNameController.text = u?.lastName ?? '';
+            _emailController.text = u?.email ?? '';
+            _phoneController.text = u?.phone ?? '';
+            _currentPasswordController.clear();
+            _newPasswordController.clear();
+            _confirmPasswordController.clear();
+            _credentialsError = null;
+            setState(() => _view = _SettingsView.credentials);
+          },
         ),
         const SizedBox(height: AppConstants.spaceSm),
         _menuTile(
@@ -628,6 +691,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _buildCredentials() {
     final l10n = AppLocalizations.of(context);
+    final user = Provider.of<AuthProvider>(context).user;
+    final phoneRequired = user?.phone != null && user!.phone!.trim().isNotEmpty;
+
     return Container(
       padding: const EdgeInsets.all(AppConstants.spaceLg),
       decoration: BoxDecoration(
@@ -640,6 +706,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (_credentialsError != null) ...[
+              Container(
+                margin: const EdgeInsets.only(bottom: AppConstants.spaceMd),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppConstants.errorContainer,
+                  borderRadius: BorderRadius.circular(AppConstants.radiusMd),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.error_outline_rounded, color: AppConstants.onErrorContainer, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _credentialsError!,
+                        style: GoogleFonts.inter(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppConstants.onErrorContainer,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             TextFormField(
               controller: _firstNameController,
               decoration: InputDecoration(labelText: l10n.settingsFirstName),
@@ -653,10 +745,104 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const SizedBox(height: AppConstants.spaceMd),
             TextFormField(
+              controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
+              decoration: InputDecoration(labelText: l10n.settingsEmailLabel),
+              validator: (v) {
+                final trimmed = v?.trim() ?? '';
+                if (trimmed.isEmpty) return l10n.settingsRequired;
+                if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$').hasMatch(trimmed)) {
+                  return l10n.settingsEmailInvalid;
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: AppConstants.spaceMd),
+            TextFormField(
               controller: _phoneController,
               keyboardType: TextInputType.phone,
-              decoration: InputDecoration(labelText: l10n.settingsPhoneNumber),
-              validator: (v) => (v == null || v.trim().isEmpty) ? l10n.settingsRequired : null,
+              decoration: InputDecoration(
+                labelText: phoneRequired ? l10n.settingsPhoneNumber : l10n.settingsPhoneOptionalHint,
+              ),
+              validator: (v) {
+                final trimmed = v?.trim() ?? '';
+                if (trimmed.isEmpty) return null;
+                if (!RegExp(r'^[+\d][\d\s-]{6,18}$').hasMatch(trimmed)) {
+                  return l10n.settingsPhoneInvalid;
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: AppConstants.spaceLg),
+            const Divider(height: 1),
+            const SizedBox(height: AppConstants.spaceMd),
+            Text(
+              l10n.settingsPasswordSecurityHeader,
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: AppConstants.onSurface,
+              ),
+            ),
+            const SizedBox(height: AppConstants.spaceMd),
+            TextFormField(
+              controller: _currentPasswordController,
+              obscureText: _obscureCurrentPassword,
+              decoration: InputDecoration(
+                labelText: l10n.settingsCurrentPassword,
+                suffixIcon: IconButton(
+                  tooltip: _obscureCurrentPassword ? l10n.settingsShowPassword : l10n.settingsHidePassword,
+                  icon: Icon(_obscureCurrentPassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                  onPressed: () => setState(() => _obscureCurrentPassword = !_obscureCurrentPassword),
+                ),
+              ),
+              validator: (v) {
+                final emailChanged = _emailController.text.trim().toLowerCase() != (user?.email ?? '').trim().toLowerCase();
+                final phoneChanged = _phoneController.text.trim() != (user?.phone ?? '').trim();
+                final passwordChanged = _newPasswordController.text.isNotEmpty;
+                if ((emailChanged || phoneChanged || passwordChanged) && (v == null || v.isEmpty)) {
+                  return l10n.settingsCurrentPasswordRequired;
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: AppConstants.spaceMd),
+            TextFormField(
+              controller: _newPasswordController,
+              obscureText: _obscureNewPassword,
+              decoration: InputDecoration(
+                labelText: l10n.settingsNewPassword,
+                suffixIcon: IconButton(
+                  tooltip: _obscureNewPassword ? l10n.settingsShowPassword : l10n.settingsHidePassword,
+                  icon: Icon(_obscureNewPassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                  onPressed: () => setState(() => _obscureNewPassword = !_obscureNewPassword),
+                ),
+              ),
+              validator: (v) {
+                if (v != null && v.isNotEmpty && v.length < 8) {
+                  return l10n.settingsPasswordTooShort;
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: AppConstants.spaceMd),
+            TextFormField(
+              controller: _confirmPasswordController,
+              obscureText: _obscureConfirmPassword,
+              decoration: InputDecoration(
+                labelText: l10n.settingsConfirmNewPassword,
+                suffixIcon: IconButton(
+                  tooltip: _obscureConfirmPassword ? l10n.settingsShowPassword : l10n.settingsHidePassword,
+                  icon: Icon(_obscureConfirmPassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                  onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
+                ),
+              ),
+              validator: (v) {
+                if (_newPasswordController.text.isNotEmpty && v != _newPasswordController.text) {
+                  return l10n.settingsPasswordsDoNotMatch;
+                }
+                return null;
+              },
             ),
             const SizedBox(height: AppConstants.spaceLg),
             ElevatedButton(
@@ -1000,7 +1186,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ElevatedButton(
               onPressed: _fetchStudentComplaints,
               style: ElevatedButton.styleFrom(backgroundColor: AppConstants.primary, foregroundColor: Colors.white),
-              child: const Text('Try Again'),
+              child: Text(l10n.commonTryAgain),
             ),
           ],
         ),
@@ -1071,11 +1257,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Total Remarks: ${_studentComplaintsList.length}',
+                      l10n.settingsComplaintsTotal(_studentComplaintsList.length),
                       style: GoogleFonts.inter(fontSize: 13.5, fontWeight: FontWeight.bold, color: const Color(0xFF92400E)),
                     ),
                     Text(
-                      'Review the feedback provided by your teachers below.',
+                      l10n.settingsComplaintsSubtitle,
                       style: GoogleFonts.inter(fontSize: 11.5, color: const Color(0xFFB45309)),
                     ),
                   ],
@@ -1088,8 +1274,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
         ..._studentComplaintsList.map((item) {
           final date = item['date']?.toString() ?? '';
-          final subject = item['subject']?.toString() ?? 'General';
-          final teacher = item['teacher_name']?.toString() ?? 'Teacher';
+          final subject = (item['subject']?.toString().isNotEmpty ?? false) ? item['subject'].toString() : l10n.commonGeneralSubject;
+          final teacher = (item['teacher_name']?.toString().isNotEmpty ?? false) ? item['teacher_name'].toString() : l10n.commonTeacherFallback;
           final complaintType = item['complaint_type']?.toString() ?? '';
           final complaintText = item['complaint_text']?.toString() ?? '';
           final lines = complaintText.split('\n').where((s) => s.trim().isNotEmpty).toList();
@@ -1156,7 +1342,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      'Teacher: $teacher',
+                      '${l10n.studentComplaintsTeacherLabel}: $teacher',
                       style: GoogleFonts.inter(fontSize: 12.5, fontWeight: FontWeight.w600, color: const Color(0xFF374151)),
                     ),
                   ],
@@ -1184,7 +1370,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 // Complaint Items list
                 if (lines.isEmpty && complaintType.isEmpty)
                   Text(
-                    'Remark recorded by teacher.',
+                    l10n.settingsComplaintsDefaultLine,
                     style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF6B7280)),
                   )
                 else
@@ -1269,7 +1455,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (bytes.length > AppConstants.maxUploadBytes) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Logo image must be 2 MB or smaller.')),
+          SnackBar(content: Text(AppLocalizations.of(context).settingsOrgLogoTooLarge)),
         );
       }
       return;
@@ -1291,13 +1477,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Organization logo updated successfully!')),
+          SnackBar(content: Text(AppLocalizations.of(context).settingsOrgLogoUpdated)),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to upload logo: $e')),
+          SnackBar(content: Text(AppLocalizations.of(context).applicationsActionFailed)),
         );
       }
     } finally {
@@ -1320,7 +1506,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         await authProvider.refreshProfile();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Organization logo removed.')),
+            SnackBar(content: Text(AppLocalizations.of(context).settingsOrgLogoRemoved)),
           );
         }
       } else {
@@ -1329,7 +1515,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to remove logo: $e')),
+          SnackBar(content: Text(AppLocalizations.of(context).applicationsActionFailed)),
         );
       }
     } finally {
@@ -1338,10 +1524,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _saveOrgName() async {
+    final l10n = AppLocalizations.of(context);
     final trimmed = _orgNameController.text.trim();
     if (trimmed.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Organization name cannot be empty.')),
+        SnackBar(content: Text(l10n.settingsOrgNameEmpty)),
       );
       return;
     }
@@ -1358,7 +1545,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         await authProvider.refreshProfile();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Organization name updated successfully!')),
+            SnackBar(content: Text(l10n.settingsOrgNameUpdated)),
           );
         }
       } else {
@@ -1367,7 +1554,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to update organization name: $e')),
+          SnackBar(content: Text(l10n.applicationsActionFailed)),
         );
       }
     } finally {
@@ -1376,6 +1563,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildOrgBranding(dynamic user) {
+    final l10n = AppLocalizations.of(context);
     final hasLogo = user?.orgLogoUrl != null && user!.orgLogoUrl!.isNotEmpty;
 
     return Column(
@@ -1404,12 +1592,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: AppConstants.spaceMd),
               Text(
-                'Organization Photo / Logo',
+                l10n.settingsOrgLogoTitle,
                 style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppConstants.onSurface)),
               ),
               const SizedBox(height: 4),
               Text(
-                'PNG, JPG, WEBP or GIF up to 2 MB. Shown across the website and mobile app.',
+                l10n.settingsOrgLogoHint,
                 textAlign: TextAlign.center,
                 style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 11.5, color: AppConstants.onSurfaceVariant)),
               ),
@@ -1422,7 +1610,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     icon: _uploadingOrgLogo
                         ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                         : const Icon(Icons.upload_rounded, size: 18),
-                    label: Text(_uploadingOrgLogo ? 'Uploading...' : (hasLogo ? 'Change Logo' : 'Upload Logo')),
+                    label: Text(_uploadingOrgLogo ? l10n.settingsOrgLogoUploading : (hasLogo ? l10n.settingsOrgLogoChangeBtn : l10n.settingsOrgLogoUploadBtn)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppConstants.primary,
                       foregroundColor: Colors.white,
@@ -1434,7 +1622,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     OutlinedButton.icon(
                       onPressed: _uploadingOrgLogo ? null : _removeOrgLogo,
                       icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppConstants.error),
-                      label: const Text('Remove', style: TextStyle(color: AppConstants.error)),
+                      label: Text(l10n.settingsOrgLogoRemoveBtn, style: const TextStyle(color: AppConstants.error)),
                       style: OutlinedButton.styleFrom(
                         side: const BorderSide(color: AppConstants.error),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -1458,7 +1646,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Organization Display Name',
+                l10n.settingsOrgNameTitle,
                 style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppConstants.onSurface)),
               ),
               const SizedBox(height: 8),
@@ -1466,7 +1654,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 controller: _orgNameController,
                 maxLength: 120,
                 decoration: InputDecoration(
-                  hintText: 'Enter your school or organization name',
+                  hintText: l10n.settingsOrgNameHint,
                   filled: true,
                   fillColor: AppConstants.surfaceContainerLow,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
@@ -1481,7 +1669,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                child: Text(_savingOrgName ? 'Saving...' : 'Save Changes', style: const TextStyle(fontWeight: FontWeight.bold)),
+                child: Text(_savingOrgName ? l10n.commonSaving : l10n.settingsOrgSaveChanges, style: const TextStyle(fontWeight: FontWeight.bold)),
               ),
             ],
           ),

@@ -166,7 +166,7 @@ class CalendarPatternSection extends StatelessWidget {
     final locale = Localizations.localeOf(context).languageCode;
     // Sunday(1)..Saturday(7) — DateTime(2000,1,2) is a Sunday, used as an anchor to derive locale weekday abbreviations in Sun-first order.
     final weekdayLabels = List.generate(7, (i) => DateFormat.E(locale).format(DateTime(2000, 1, 2 + i)));
-    final cells = buildCalendarCells(dateStatusMap, start, end);
+    final cells = buildCalendarCells(dateStatusMap, start, end, langCode: locale);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

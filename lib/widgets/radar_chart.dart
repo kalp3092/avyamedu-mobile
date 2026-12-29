@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../constants.dart';
+import '../l10n/generated/app_localizations.dart';
 
 const _kColors = [
   Color(0xFF3525CD),
@@ -36,12 +37,13 @@ class RadarChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     if (points.isEmpty) {
       return SizedBox(
         height: size,
         child: Center(
           child: Text(
-            'No subject data available',
+            l10n?.radarNoSubjectData ?? 'No subject data available',
             style: GoogleFonts.inter(
               textStyle: const TextStyle(
                 fontSize: 11,

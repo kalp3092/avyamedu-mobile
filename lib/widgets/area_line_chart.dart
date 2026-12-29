@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../constants.dart';
+import '../l10n/generated/app_localizations.dart';
 
 class AreaSeries {
   final String label;
@@ -80,12 +81,13 @@ class _AreaLineChartState extends State<AreaLineChart> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     if (widget.series.isEmpty || widget.series.every((s) => s.values.isEmpty)) {
       return SizedBox(
         height: widget.height,
         child: Center(
           child: Text(
-            'No data available',
+            l10n?.commonNoDataAvailable ?? 'No data available',
             style: GoogleFonts.inter(
               textStyle: const TextStyle(
                 fontSize: 11,
@@ -210,6 +212,9 @@ class _AreaLineChartState extends State<AreaLineChart> {
                     series: widget.series,
                     xLabels: widget.xLabels,
                     targetLine: widget.targetLine,
+                    targetLabel: widget.targetLine != null
+                        ? (l10n?.areaChartTarget(widget.targetLine!.toInt()) ?? 'Target (${widget.targetLine!.toInt()}%)')
+                        : null,
                     heldIndex: _heldIndex,
                   ),
                 ),
@@ -226,6 +231,7 @@ class _AreaPainter extends CustomPainter {
   final List<AreaSeries> series;
   final List<String> xLabels;
   final double? targetLine;
+  final String? targetLabel;
   final int? heldIndex;
 
   static const double _leftPad = 36;
@@ -237,6 +243,7 @@ class _AreaPainter extends CustomPainter {
     required this.series,
     required this.xLabels,
     this.targetLine,
+    this.targetLabel,
     this.heldIndex,
   });
 
@@ -306,7 +313,7 @@ class _AreaPainter extends CustomPainter {
       _drawDashLine(canvas, Offset(plotLeft, ty), Offset(plotRight, ty), targetPaint);
       final labelTp = TextPainter(
         text: TextSpan(
-          text: 'Target (${targetLine!.toInt()}%)',
+          text: targetLabel ?? 'Target (${targetLine!.toInt()}%)',
           style: GoogleFonts.inter(
             textStyle: const TextStyle(
               fontSize: 9,

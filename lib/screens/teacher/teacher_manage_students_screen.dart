@@ -1,12 +1,9 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../constants.dart';
 import '../../providers/auth_provider.dart';
@@ -343,7 +340,7 @@ class _TeacherManageStudentsScreenState extends State<TeacherManageStudentsScree
             }
           }
         } else {
-          String reason = 'Import failed (${res.statusCode})';
+          String reason = l10n.teacherStudentsImportFailedStatus(res.statusCode);
           try {
             final body = jsonDecode(res.body);
             reason = (body['detail'] ?? body['error'] ?? body['message'] ?? reason).toString();
@@ -356,7 +353,7 @@ class _TeacherManageStudentsScreenState extends State<TeacherManageStudentsScree
       if (mounted) {
         setState(() => _csvResults = resultsMap);
         if (firstError != null && successCount < allRows.length) {
-          _showMessage('Imported $successCount/${allRows.length}. Error: $firstError', error: true);
+          _showMessage(l10n.teacherStudentsImportedPartialError(successCount, allRows.length, firstError), error: true);
         } else if (resultsMap.isNotEmpty) {
           _showMessage(l10n.teacherStudentsImportedCount(successCount, allRows.length));
         }
@@ -666,7 +663,7 @@ class _TeacherManageStudentsScreenState extends State<TeacherManageStudentsScree
                   }(),
                   isExpanded: true,
                   items: (_assignedClasses.isEmpty ? ['${_singleForm['grade']}-${_singleForm['section']}'] : _assignedClasses)
-                      .map((c) => DropdownMenuItem(value: c, child: Text('Std $c', overflow: TextOverflow.ellipsis, maxLines: 1)))
+                      .map((c) => DropdownMenuItem(value: c, child: Text(l10n.adminUsersStdPrefix(c), overflow: TextOverflow.ellipsis, maxLines: 1)))
                       .toList(),
                   onChanged: (v) {
                     if (v == null) return;
@@ -676,8 +673,8 @@ class _TeacherManageStudentsScreenState extends State<TeacherManageStudentsScree
                       _singleForm['section'] = parts.length > 1 ? parts[1] : '';
                     });
                   },
-                  decoration: const InputDecoration(
-                    label: Text.rich(TextSpan(text: 'Std / Class', children: [
+                  decoration: InputDecoration(
+                    label: Text.rich(TextSpan(text: l10n.statsClassLabel, children: const [
                       TextSpan(text: ' *', style: TextStyle(color: AppConstants.error)),
                     ])),
                     isDense: true,
@@ -923,7 +920,7 @@ class _StudentFormSheetState extends State<_StudentFormSheet> {
           DropdownButtonFormField<String>(
             value: classOptions.contains(classValue) ? classValue : classOptions.first,
             isExpanded: true,
-            items: classOptions.map((c) => DropdownMenuItem(value: c, child: Text('Std $c', overflow: TextOverflow.ellipsis, maxLines: 1))).toList(),
+            items: classOptions.map((c) => DropdownMenuItem(value: c, child: Text(l10n.adminUsersStdPrefix(c), overflow: TextOverflow.ellipsis, maxLines: 1))).toList(),
             onChanged: (v) {
               if (v == null) return;
               final parts = v.split('-');

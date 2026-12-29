@@ -81,13 +81,13 @@ class _ApplyScreenState extends State<ApplyScreen> {
         return;
       }
       setState(() {
-        _error = (body['error'] ?? body['detail'] ?? body['message'])?.toString() ?? 'Request failed (${res.statusCode}).';
+        _error = (body['error'] ?? body['detail'] ?? body['message'])?.toString() ?? l10n.applyRequestFailedStatus(res.statusCode);
         _loading = false;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'Network error: $e';
+        _error = l10n.applyNetworkError('$e');
         _loading = false;
       });
     }

@@ -8,6 +8,7 @@ import '../../services/api_service.dart';
 import '../../widgets/role_bottom_nav.dart';
 import '../../widgets/language_toggle.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../utils/leave_l10n.dart';
 
 class StudentLeaveRequestScreen extends StatefulWidget {
   const StudentLeaveRequestScreen({Key? key}) : super(key: key);
@@ -397,7 +398,7 @@ class _StudentLeaveRequestScreenState extends State<StudentLeaveRequestScreen> {
                                       spacing: 6,
                                       runSpacing: 6,
                                       children: [
-                                        _tag(item['leave_type']?.toString() ?? '', AppConstants.secondary),
+                                        _tag(localizeLeaveType(l10n, item['leave_type']?.toString() ?? ''), AppConstants.secondary),
                                         Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                           decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(20)),
@@ -407,7 +408,7 @@ class _StudentLeaveRequestScreenState extends State<StudentLeaveRequestScreen> {
                                               Icon(_statusIcon(status), size: 10, color: color),
                                               const SizedBox(width: 3),
                                               Text(
-                                                status.toUpperCase(),
+                                                localizeLeaveStatus(l10n, status).toUpperCase(),
                                                 style: GoogleFonts.inter(textStyle: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: color)),
                                               ),
                                             ],

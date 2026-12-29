@@ -47,7 +47,7 @@ class LanguageToggle extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               _buildSegment(
-                label: 'EN',
+                label: isGu ? 'અં' : 'EN',
                 selected: !isGu,
                 onTap: () {
                   if (isGu) {
@@ -57,7 +57,7 @@ class LanguageToggle extends StatelessWidget {
                 },
               ),
               _buildSegment(
-                label: 'GU',
+                label: isGu ? 'ગુ' : 'GU',
                 selected: isGu,
                 onTap: () {
                   if (!isGu) {

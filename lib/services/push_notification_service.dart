@@ -5,15 +5,26 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../constants.dart';
+import '../l10n/generated/app_localizations.dart';
+import '../utils/notification_l10n.dart';
 import 'api_service.dart';
 
 // Top-level background isolate handler for FCM.
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   if (message.notification == null && message.data.isNotEmpty) {
-    final title = message.data['title']?.toString() ?? 'Notification';
-    final body = message.data['body']?.toString() ?? message.data['message']?.toString() ?? '';
+    final prefs = await SharedPreferences.getInstance();
+    final lang = prefs.getString('preferred_language') ?? 'en';
+    final notifPayload = {
+      'type': message.data['type'],
+      'title': message.data['title'],
+      'message': message.data['message'] ?? message.data['body'],
+      'data': message.data,
+    };
+    final title = NotificationL10n.resolveTitle(notifPayload, lang);
+    final body = NotificationL10n.resolveMessage(notifPayload, lang);
     if (title.isNotEmpty || body.isNotEmpty) {
       final localNotifications = FlutterLocalNotificationsPlugin();
       const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -23,16 +34,19 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
         message.hashCode,
         title,
         body,
-        const NotificationDetails(
+        NotificationDetails(
           android: AndroidNotificationDetails(
             'educore_default',
-            'General Notifications',
-            channelDescription: 'Chat messages, schedule changes, and other alerts.',
+            lang == 'gu' ? 'સામાન્ય સૂચનાઓ' : 'General Notifications',
+            channelDescription: lang == 'gu'
+                ? 'ચેટ સંદેશા, સમયપત્રક ફેરફારો અને અન્ય ચેતવણીઓ.'
+                : 'Chat messages, schedule changes, and other alerts.',
             importance: Importance.max,
             priority: Priority.max,
             playSound: true,
             enableVibration: true,
             icon: '@mipmap/ic_launcher',
+            styleInformation: BigTextStyleInformation(body),
           ),
         ),
         payload: jsonEncode(message.data),
@@ -48,15 +62,17 @@ class PushNotificationService {
   final FlutterLocalNotificationsPlugin _localNotifications = FlutterLocalNotificationsPlugin();
   final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
-  static const AndroidNotificationChannel _channel = AndroidNotificationChannel(
-    'educore_default',
-    'General Notifications',
-    description: 'Chat messages, schedule changes, and other alerts.',
-    importance: Importance.max, // High/Max importance for Heads-Up / Pop-up display
-    playSound: true,
-    enableVibration: true,
-    showBadge: true,
-  );
+  static AndroidNotificationChannel _channelForLang(String lang) => AndroidNotificationChannel(
+        'educore_default',
+        lang == 'gu' ? 'સામાન્ય સૂચનાઓ' : 'General Notifications',
+        description: lang == 'gu'
+            ? 'ચેટ સંદેશા, સમયપત્રક ફેરફારો અને અન્ય ચેતવણીઓ.'
+            : 'Chat messages, schedule changes, and other alerts.',
+        importance: Importance.max, // High/Max importance for Heads-Up / Pop-up display
+        playSound: true,
+        enableVibration: true,
+        showBadge: true,
+      );
 
   bool _initialized = false;
   bool _tokenRefreshListenerAttached = false;
@@ -98,8 +114,10 @@ class PushNotificationService {
     );
 
     // Create the max-importance notification channel on Android
+    final prefs = await SharedPreferences.getInstance();
+    final lang = prefs.getString('preferred_language') ?? 'en';
     final androidImplementation = _localNotifications.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-    await androidImplementation?.createNotificationChannel(_channel);
+    await androidImplementation?.createNotificationChannel(_channelForLang(lang));
 
     // Foreground listener for FCM messages
     FirebaseMessaging.onMessage.listen(_showForegroundNotification);
@@ -159,11 +177,13 @@ class PushNotificationService {
     _syncTimer?.cancel();
     _syncTimer = Timer.periodic(const Duration(seconds: 8), (_) async {
       try {
-        final res = await apiService.get('/notifications');
+        final prefs = await SharedPreferences.getInstance();
+        final lang = prefs.getString('preferred_language') ?? 'en';
+        final res = await apiService.get('/notifications', params: {'lang': lang});
         if (res.statusCode == 200) {
           final List list = jsonDecode(res.body);
           if (list.isNotEmpty) {
-            final newest = list.first as Map;
+            final newest = Map<String, dynamic>.from(list.first as Map);
             final id = newest['id']?.toString() ?? '';
             final isRead = newest['is_read'] == true;
 
@@ -177,8 +197,8 @@ class PushNotificationService {
               _lastNotifId = id;
               _alertedNotifIds.add(id);
 
-              final title = newest['title']?.toString() ?? 'Notification';
-              final body = newest['message']?.toString() ?? '';
+              final title = NotificationL10n.resolveTitle(newest, lang);
+              final body = NotificationL10n.resolveMessage(newest, lang);
 
               // 1. Show Phone Local Notification (Sound, Vibration & Heads-up)
               await showLocalNotification(
@@ -192,7 +212,7 @@ class PushNotificationService {
               showHoveringNotification(
                 title: title,
                 body: body,
-                data: Map<String, dynamic>.from(newest),
+                data: newest,
               );
             }
           }
@@ -207,9 +227,17 @@ class PushNotificationService {
   }
 
   Future<void> _showForegroundNotification(RemoteMessage message) async {
+    final prefs = await SharedPreferences.getInstance();
+    final lang = prefs.getString('preferred_language') ?? 'en';
     final notification = message.notification;
-    final title = notification?.title ?? message.data['title']?.toString() ?? 'Notification';
-    final body = notification?.body ?? message.data['body']?.toString() ?? message.data['message']?.toString() ?? '';
+    final rawMap = <String, dynamic>{
+      'type': message.data['type'],
+      'title': notification?.title ?? message.data['title'],
+      'message': notification?.body ?? message.data['body'] ?? message.data['message'],
+      'data': message.data,
+    };
+    final title = NotificationL10n.resolveTitle(rawMap, lang);
+    final body = NotificationL10n.resolveMessage(rawMap, lang);
     final id = message.data['id']?.toString() ?? '';
 
     if (id.isNotEmpty) _alertedNotifIds.add(id);
@@ -238,6 +266,8 @@ class PushNotificationService {
     String? payload,
   }) async {
     try {
+      final prefs = await SharedPreferences.getInstance();
+      final lang = prefs.getString('preferred_language') ?? 'en';
       await _localNotifications.show(
         id,
         title,
@@ -245,8 +275,10 @@ class PushNotificationService {
         NotificationDetails(
           android: AndroidNotificationDetails(
             'educore_default',
-            'General Notifications',
-            channelDescription: 'Chat messages, schedule changes, and other alerts.',
+            lang == 'gu' ? 'સામાન્ય સૂચનાઓ' : 'General Notifications',
+            channelDescription: lang == 'gu'
+                ? 'ચેટ સંદેશા, સમયપત્રક ફેરફારો અને અન્ય ચેતવણીઓ.'
+                : 'Chat messages, schedule changes, and other alerts.',
             importance: Importance.max,
             priority: Priority.max,
             playSound: true,
@@ -365,7 +397,7 @@ class PushNotificationService {
                                         borderRadius: BorderRadius.circular(4),
                                       ),
                                       child: Text(
-                                        'Now',
+                                        AppLocalizations.of(context).notificationJustNow,
                                         style: GoogleFonts.inter(
                                           fontSize: 9.5,
                                           fontWeight: FontWeight.bold,
@@ -379,12 +411,13 @@ class PushNotificationService {
                                   const SizedBox(height: 3),
                                   Text(
                                     body,
-                                    maxLines: 2,
+                                    maxLines: type == 'complaint' ? 6 : 3,
                                     overflow: TextOverflow.ellipsis,
                                     style: GoogleFonts.inter(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w500,
                                       color: AppConstants.onSurfaceVariant,
+                                      height: 1.35,
                                     ),
                                   ),
                                 ],
@@ -441,11 +474,14 @@ class PushNotificationService {
   void _handleTapData(Map<String, dynamic> data) {
     final nav = navigatorKey.currentState;
     if (nav == null) return;
+    final ctx = navigatorKey.currentContext;
+    final lang = ctx != null ? Localizations.localeOf(ctx).languageCode : 'en';
+    final l10n = ctx != null ? AppLocalizations.of(ctx) : null;
     final type = data['type']?.toString();
     if (type == 'chat') {
       nav.pushNamed('/chat/conversation', arguments: {
         'conversation_id': data['conversation_id']?.toString() ?? '',
-        'other_user_name': data['sender_name']?.toString() ?? 'Chat',
+        'other_user_name': data['sender_name']?.toString() ?? (l10n?.navChat ?? 'Chat'),
       });
       return;
     }
@@ -454,11 +490,11 @@ class PushNotificationService {
     nav.pushNamed('/notifications/detail', arguments: {
       'id': data['id'] ?? data['notification_id'] ?? '',
       'type': type ?? 'general',
-      'title': data['title']?.toString() ?? 'Notification',
-      'message': data['message']?.toString() ?? data['body']?.toString() ?? '',
+      'title': NotificationL10n.resolveTitle(data, lang),
+      'message': NotificationL10n.resolveMessage(data, lang),
       'link': data['link'],
-      'data': data,
-      'created_at': DateTime.now().toIso8601String(),
+      'data': data['data'] ?? data['metadata'] ?? data,
+      'created_at': data['created_at'] ?? DateTime.now().toIso8601String(),
     });
   }
 

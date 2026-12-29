@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../constants.dart';
+import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
+import '../../utils/notification_l10n.dart';
 import '../../widgets/language_toggle.dart';
 import '../../l10n/generated/app_localizations.dart';
 
@@ -122,17 +124,8 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
     }
   }
 
-  static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-  String _formatDateTime(String? isoString) {
-    if (isoString == null || isoString.isEmpty) return '';
-    final d = DateTime.tryParse(isoString);
-    if (d == null) return '';
-    final local = d.toLocal();
-    final hour12 = local.hour % 12 == 0 ? 12 : local.hour % 12;
-    final minute = local.minute.toString().padLeft(2, '0');
-    final period = local.hour >= 12 ? 'PM' : 'AM';
-    return '${_months[local.month - 1]} ${local.day}, ${local.year} at $hour12:$minute $period';
+  String _formatDateTime(String? isoString, String langCode) {
+    return NotificationL10n.formatDateTime(isoString, langCode, includeAt: true);
   }
 
   IconData _iconForType(String? type) {
@@ -180,32 +173,12 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
     }
   }
 
-  String _labelForType(String? type) {
-    switch (type) {
-      case 'attendance':
-        return 'Attendance';
-      case 'homework':
-        return 'Homework';
-      case 'leave':
-        return 'Leave Update';
-      case 'result':
-        return 'Exam Result';
-      case 'test':
-        return 'Class Test';
-      case 'chat':
-        return 'Message';
-      case 'schedule':
-        return 'Timetable';
-      case 'announcement':
-        return 'Announcement';
-      case 'study_material':
-        return 'Study Material';
-      default:
-        return 'General Alert';
-    }
+  String _labelForType(String? type, AppLocalizations l10n) {
+    return NotificationL10n.resolveTypeLabel(type, l10n);
   }
 
   void _handleAction(BuildContext context, String? type, dynamic link, dynamic metadata) {
+    final l10n = AppLocalizations.of(context);
     final nav = Navigator.of(context);
     final linkStr = link?.toString() ?? '';
     final typeStr = type?.toString() ?? '';
@@ -215,7 +188,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
       if (convId != null && convId.isNotEmpty) {
         nav.pushNamed('/chat/conversation', arguments: {
           'conversation_id': convId,
-          'other_user_name': metadata is Map ? metadata['sender_name']?.toString() ?? 'Chat' : 'Chat',
+          'other_user_name': metadata is Map ? metadata['sender_name']?.toString() ?? l10n.navChat : l10n.navChat,
         });
         return;
       }
@@ -281,13 +254,15 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
     }
 
     final type = notif['type']?.toString();
-    final title = notif['title']?.toString() ?? l10n.notificationsDefaultTitle;
-    final message = notif['message']?.toString() ?? '';
-    final createdAt = _formatDateTime(notif['created_at']?.toString());
+    final langCode = Provider.of<AuthProvider>(context).currentLanguage;
+    final resolvedTitle = NotificationL10n.resolveTitle(notif, langCode);
+    final title = resolvedTitle.isNotEmpty ? resolvedTitle : l10n.notificationsDefaultTitle;
+    final message = NotificationL10n.resolveMessage(notif, langCode);
+    final createdAt = _formatDateTime(notif['created_at']?.toString(), langCode);
     final link = notif['link'];
     final metadata = notif['data'] ?? notif['metadata'];
     final themeColor = _colorForType(type);
-    final typeLabel = _labelForType(type);
+    final typeLabel = _labelForType(type, l10n);
 
     final hasAction = type == 'chat' ||
         type == 'homework' ||
@@ -406,7 +381,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Message',
+                    l10n.notificationMessageHeader,
                     style: GoogleFonts.inter(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
@@ -415,7 +390,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
                   ),
                   const SizedBox(height: 8),
                   SelectableText(
-                    message.isNotEmpty ? message : 'No additional message text.',
+                    message.isNotEmpty ? message : l10n.notificationNoAdditionalText,
                     style: GoogleFonts.inter(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
@@ -458,7 +433,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
               ),
               icon: const Icon(Icons.arrow_back_rounded, size: 18),
               label: Text(
-                'Back to Notifications',
+                l10n.notificationBackToNotifications,
                 style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w700),
               ),
             ),

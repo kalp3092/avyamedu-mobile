@@ -450,7 +450,7 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
                                   ),
                                   const SizedBox(height: 8),
                                 ],
-                                Text('No results recorded yet.', style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppConstants.onSurfaceVariant))),
+                                Text(l10n.resultsNoRecordsYet, style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppConstants.onSurfaceVariant))),
                               ]),
                             );
                           }
@@ -469,10 +469,10 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
                                   child: ExplodedPieChart(
                                     size: 220,
                                     slices: [
-                                      ExplodedSlice(name: 'Highest', value: ((pair['highest_score'] ?? 0) as num).toDouble(), color: const Color(0xFFF59E0B)),
-                                      ExplodedSlice(name: 'Average', value: ((pair['avg_score'] ?? 0) as num).toDouble(), color: const Color(0xFF06B6D4)),
-                                      ExplodedSlice(name: 'Lowest', value: ((pair['lowest_score'] ?? 0) as num).toDouble(), color: const Color(0xFFF43F5E)),
-                                      ExplodedSlice(name: 'Pass Rate', value: ((pair['pass_rate'] ?? 0) as num).toDouble(), color: AppConstants.emerald),
+                                      ExplodedSlice(name: l10n.teacherDashSliceHighest, value: ((pair['highest_score'] ?? 0) as num).toDouble(), color: const Color(0xFFF59E0B)),
+                                      ExplodedSlice(name: l10n.teacherDashSliceAverage, value: ((pair['avg_score'] ?? 0) as num).toDouble(), color: const Color(0xFF06B6D4)),
+                                      ExplodedSlice(name: l10n.teacherDashSliceLowest, value: ((pair['lowest_score'] ?? 0) as num).toDouble(), color: const Color(0xFFF43F5E)),
+                                      ExplodedSlice(name: l10n.teacherDashSlicePassRate, value: ((pair['pass_rate'] ?? 0) as num).toDouble(), color: AppConstants.emerald),
                                     ],
                                   ),
                                 ),

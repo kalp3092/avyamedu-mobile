@@ -206,8 +206,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen>
       final oversized = result.files.any((f) => f.size > maxBytes || ((f.bytes?.length ?? 0) > maxBytes));
       if (oversized && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('One or more files exceed the 2 MB limit and cannot be attached.'),
+          SnackBar(
+            content: Text(AppLocalizations.of(context).chatFilesLimitExceeded),
             backgroundColor: AppConstants.error,
           ),
         );

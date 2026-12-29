@@ -3,7 +3,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../constants.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
@@ -149,8 +148,8 @@ class _TeacherStudyMaterialScreenState extends State<TeacherStudyMaterialScreen>
       if (picked.size > AppConstants.maxUploadBytes || (picked.bytes != null && picked.bytes!.length > AppConstants.maxUploadBytes)) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('File exceeds 2 MB limit. Please select a smaller or compressed document.'),
+            SnackBar(
+              content: Text(AppLocalizations.of(context).fileLimitExceeded),
               backgroundColor: AppConstants.error,
             ),
           );
@@ -239,13 +238,13 @@ class _TeacherStudyMaterialScreenState extends State<TeacherStudyMaterialScreen>
       final launched = await apiService.launchAttachmentUrl(full);
       if (!launched && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not open document')),
+          SnackBar(content: Text(AppLocalizations.of(context).docOpenFailed)),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not open document: $e')),
+          SnackBar(content: Text(AppLocalizations.of(context).docOpenFailed)),
         );
       }
     }

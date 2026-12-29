@@ -196,7 +196,7 @@ class _AccountSwitchSheetState extends State<_AccountSwitchSheet> {
                           children: [
                             if (_linkedRoles.isNotEmpty) ...[
                               Text(
-                                'LINKED ROLES (1-TAP SWITCH)',
+                                l10n.accountSwitchLinkedRoles,
                                 style: GoogleFonts.inter(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
@@ -269,7 +269,7 @@ class _AccountSwitchSheetState extends State<_AccountSwitchSheet> {
                                 Padding(
                                   padding: const EdgeInsets.only(bottom: 8),
                                   child: Text(
-                                    'SAVED ACCOUNTS',
+                                    l10n.accountSwitchSavedAccounts,
                                     style: GoogleFonts.inter(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w800,

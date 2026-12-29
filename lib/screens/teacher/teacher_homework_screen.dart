@@ -129,8 +129,8 @@ class _TeacherHomeworkScreenState extends State<TeacherHomeworkScreen> {
       final oversized = result.files.any((f) => f.size > maxBytes || ((f.bytes?.length ?? 0) > maxBytes));
       if (oversized && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('One or more files exceed the 2 MB limit and were skipped.'),
+          SnackBar(
+            content: Text(AppLocalizations.of(context).filesLimitExceeded),
             backgroundColor: AppConstants.error,
           ),
         );

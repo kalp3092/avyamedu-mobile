@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../constants.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../services/api_service.dart';
+import '../../widgets/language_toggle.dart';
 
 class AddOrganizationScreen extends StatefulWidget {
   const AddOrganizationScreen({Key? key}) : super(key: key);
@@ -73,19 +75,20 @@ class _AddOrganizationScreenState extends State<AddOrganizationScreen> {
         'website_url': _websiteCtrl.text.trim(),
       });
       if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
       if (res.statusCode == 201 || res.statusCode == 200) {
         Navigator.pop(context, true);
         return;
       }
       final body = jsonDecode(res.body);
       setState(() {
-        _error = (body['detail'] ?? body['error'] ?? 'Could not create organisation').toString();
+        _error = (body['detail'] ?? body['error'] ?? l10n.applicationsActionFailed).toString();
         _saving = false;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = 'Network error. Please try again.';
+        _error = AppLocalizations.of(context).commonNetworkError;
         _saving = false;
       });
     }
@@ -93,6 +96,7 @@ class _AddOrganizationScreenState extends State<AddOrganizationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppConstants.background,
       appBar: AppBar(
@@ -100,9 +104,10 @@ class _AddOrganizationScreenState extends State<AddOrganizationScreen> {
         elevation: 0.5,
         iconTheme: const IconThemeData(color: AppConstants.onSurface),
         title: Text(
-          'Add Organisation',
+          l10n.addOrgTitle,
           style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 16, color: AppConstants.primary),
         ),
+        actions: const [LanguageToggle()],
       ),
       body: Form(
         key: _formKey,
@@ -122,49 +127,49 @@ class _AddOrganizationScreenState extends State<AddOrganizationScreen> {
             _card([
               TextFormField(
                 controller: _nameCtrl,
-                decoration: const InputDecoration(labelText: 'Organisation Name *'),
-                validator: (v) => (v == null || v.trim().length < 2) ? 'Enter at least 2 characters' : null,
+                decoration: InputDecoration(labelText: l10n.addOrgNameLabel),
+                validator: (v) => (v == null || v.trim().length < 2) ? l10n.addOrgNameMinError : null,
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 value: _plan,
-                decoration: const InputDecoration(labelText: 'Plan'),
-                items: const [
-                  DropdownMenuItem(value: 'standard', child: Text('Standard')),
-                  DropdownMenuItem(value: 'free', child: Text('Free')),
-                  DropdownMenuItem(value: 'enterprise', child: Text('Enterprise')),
+                decoration: InputDecoration(labelText: l10n.addOrgPlanLabel),
+                items: [
+                  DropdownMenuItem(value: 'standard', child: Text(l10n.addOrgPlanStandard)),
+                  DropdownMenuItem(value: 'free', child: Text(l10n.addOrgPlanFree)),
+                  DropdownMenuItem(value: 'enterprise', child: Text(l10n.addOrgPlanEnterprise)),
                 ],
                 onChanged: (v) => setState(() => _plan = v ?? 'standard'),
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _ownerCtrl,
-                decoration: const InputDecoration(labelText: 'Owner / Admin Name'),
+                decoration: InputDecoration(labelText: l10n.addOrgOwnerLabel),
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _emailCtrl,
                 keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(labelText: 'Admin Email *'),
-                validator: (v) => (v == null || !v.contains('@')) ? 'Enter a valid email' : null,
+                decoration: InputDecoration(labelText: l10n.addOrgAdminEmailLabel),
+                validator: (v) => (v == null || !v.contains('@')) ? l10n.applyEmailInvalid : null,
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _phoneCtrl,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'Phone'),
+                decoration: InputDecoration(labelText: l10n.teacherStudentsPhone),
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _passwordCtrl,
                 obscureText: _obscure,
                 decoration: InputDecoration(
-                  labelText: 'Admin Password * (min 8 chars)',
+                  labelText: l10n.addOrgAdminPasswordLabel,
                   suffixIcon: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
-                        tooltip: 'Generate password',
+                        tooltip: l10n.addOrgGeneratePassword,
                         icon: const Icon(Icons.auto_fix_high_rounded, size: 20),
                         onPressed: _generatePassword,
                       ),
@@ -175,16 +180,16 @@ class _AddOrganizationScreenState extends State<AddOrganizationScreen> {
                     ],
                   ),
                 ),
-                validator: (v) => (v == null || v.length < 8) ? 'Minimum 8 characters' : null,
+                validator: (v) => (v == null || v.length < 8) ? l10n.applyPasswordShort : null,
               ),
             ]),
             const SizedBox(height: 12),
             _card([
-              TextFormField(controller: _cityCtrl, decoration: const InputDecoration(labelText: 'City')),
+              TextFormField(controller: _cityCtrl, decoration: InputDecoration(labelText: l10n.applyCity)),
               const SizedBox(height: 12),
-              TextFormField(controller: _stateCtrl, decoration: const InputDecoration(labelText: 'State')),
+              TextFormField(controller: _stateCtrl, decoration: InputDecoration(labelText: l10n.applyState)),
               const SizedBox(height: 12),
-              TextFormField(controller: _websiteCtrl, decoration: const InputDecoration(labelText: 'Website URL')),
+              TextFormField(controller: _websiteCtrl, decoration: InputDecoration(labelText: l10n.editOrgWebsiteLabel)),
             ]),
             const SizedBox(height: 20),
             ElevatedButton(
@@ -197,7 +202,7 @@ class _AddOrganizationScreenState extends State<AddOrganizationScreen> {
               ),
               child: _saving
                   ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : Text('Create Organisation', style: GoogleFonts.inter(fontWeight: FontWeight.w800)),
+                  : Text(l10n.addOrgCreateButton, style: GoogleFonts.inter(fontWeight: FontWeight.w800)),
             ),
           ],
         ),

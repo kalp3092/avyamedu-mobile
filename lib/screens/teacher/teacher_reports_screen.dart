@@ -237,7 +237,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                   _chipRow(l10n, _assignedSubjects, _selectedSubject, _selectSubject),
                   const SizedBox(height: AppConstants.spaceMd),
                   ReportPeriodFilter(
-                    presets: kModalDatePresets,
+                    presets: localizedModalDatePresets(l10n),
                     selectedPreset: _classPreset,
                     onPresetChanged: _applyClassPreset,
                     startDate: _classStart,
@@ -376,7 +376,10 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
   // Detailed class report view
   // ---------------------------------------------------------------------
 
-  ClassReport get _classReport => computeClassReport(_classStudents, _classAttendance, _classStart, _classEnd, _selectedClass);
+  ClassReport get _classReport {
+    final langCode = Localizations.localeOf(context).languageCode;
+    return computeClassReport(_classStudents, _classAttendance, _classStart, _classEnd, _selectedClass, langCode: langCode);
+  }
 
   Future<void> _exportPdf() async {
     final l10n = AppLocalizations.of(context);
@@ -385,7 +388,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
     await exportReportPdf(
       context: context,
       title: l10n.teacherReportsClassReportTitle(_selectedClass, _selectedSubject),
-      subtitle: '${dmyDate(_classStart)} to ${dmyDate(_classEnd)}',
+      subtitle: l10n.reportsDateRange(dmyDate(_classStart), dmyDate(_classEnd)),
       summary: {
         l10n.teacherDashTotalStudents: '${r.totalStudents}',
         l10n.teacherReportsSchoolDays: '${r.schoolDays}',
@@ -412,7 +415,8 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
   Future<void> _exportCsv() async {
     final l10n = AppLocalizations.of(context);
     final r = _classReport;
-    final content = buildClassReportCsv(r, _classStart, _classEnd, l10n.studyMaterialClassLabel(_selectedClass), testResults: _testSummary, subjectLabel: _selectedSubject);
+    final langCode = Localizations.localeOf(context).languageCode;
+    final content = buildClassReportCsv(r, _classStart, _classEnd, l10n.studyMaterialClassLabel(_selectedClass), testResults: _testSummary, subjectLabel: _selectedSubject, langCode: langCode);
     await exportReportCsv(context, filename: 'class_report_${_selectedClass}_$_selectedSubject.csv', csvContent: content);
   }
 
@@ -440,7 +444,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
             _chipRow(l10n, _assignedSubjects, _selectedSubject, _selectSubject),
             const SizedBox(height: AppConstants.spaceMd),
             Text(l10n.teacherReportsClassSubjectLine(_selectedClass, _selectedSubject), style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: AppConstants.onSurface))),
-            Text('${dmyDate(_classStart)} to ${dmyDate(_classEnd)}', style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppConstants.outline))),
+            Text(l10n.reportsDateRange(dmyDate(_classStart), dmyDate(_classEnd)), style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppConstants.outline))),
             const SizedBox(height: AppConstants.spaceMd),
             Row(
               children: [
@@ -483,11 +487,11 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
             const SizedBox(height: 10),
             Row(
               children: [
-                Expanded(child: _distributionTile(l10n.teacherReportsExcellent, '≥90%', report.distribution['excellent'] ?? 0, report.totalStudents, AppConstants.emerald)),
+                Expanded(child: _distributionTile(l10n, l10n.teacherReportsExcellent, '≥90%', report.distribution['excellent'] ?? 0, report.totalStudents, AppConstants.emerald)),
                 const SizedBox(width: 8),
-                Expanded(child: _distributionTile(l10n.teacherReportsGood, '75-89%', report.distribution['good'] ?? 0, report.totalStudents, AppConstants.amber)),
+                Expanded(child: _distributionTile(l10n, l10n.teacherReportsGood, '75-89%', report.distribution['good'] ?? 0, report.totalStudents, AppConstants.amber)),
                 const SizedBox(width: 8),
-                Expanded(child: _distributionTile(l10n.teacherReportsAttention, '<75%', report.distribution['attention'] ?? 0, report.totalStudents, AppConstants.error)),
+                Expanded(child: _distributionTile(l10n, l10n.teacherReportsAttention, '<75%', report.distribution['attention'] ?? 0, report.totalStudents, AppConstants.error)),
               ],
             ),
             const SizedBox(height: AppConstants.spaceLg),
@@ -874,7 +878,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
     );
   }
 
-  Widget _distributionTile(String label, String range, int count, int total, Color color) {
+  Widget _distributionTile(AppLocalizations l10n, String label, String range, int count, int total, Color color) {
     final pct = total > 0 ? roundToOneDecimal(count / total * 100) : 0.0;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
@@ -885,7 +889,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
           const SizedBox(height: 2),
           Text(label, textAlign: TextAlign.center, style: GoogleFonts.inter(textStyle: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: color))),
           Text(range, style: GoogleFonts.inter(textStyle: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w600, color: color.withOpacity(0.8)))),
-          Text('$pct% of students', style: GoogleFonts.inter(textStyle: TextStyle(fontSize: 8, fontWeight: FontWeight.w600, color: color.withOpacity(0.8)))),
+          Text(l10n.teacherReportsPercentOfStudents('$pct'), style: GoogleFonts.inter(textStyle: TextStyle(fontSize: 8, fontWeight: FontWeight.w600, color: color.withOpacity(0.8)))),
         ],
       ),
     );
@@ -925,81 +929,6 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
           ),
           const SizedBox(width: 8),
           Text('${s.markedRate}%', style: GoogleFonts.inter(textStyle: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: color))),
-        ],
-      ),
-    );
-  }
-
-  Widget _studentAnalysisCard(AppLocalizations l10n, StudentReportRow s, int schoolDays) {
-    final attention = s.markedRate < 75;
-    final cells = buildCalendarCells(s.dateStatusMap, _classStart, _classEnd).where((c) => !c.isPadding).toList();
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: AppConstants.surfaceContainerLowest, borderRadius: BorderRadius.circular(AppConstants.radiusMd), border: Border.all(color: AppConstants.outlineVariant.withOpacity(0.35))),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(s.name, style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: AppConstants.onSurface))),
-                    Row(children: [
-                      const Icon(Icons.phone, size: 11, color: AppConstants.onSurfaceVariant),
-                      const SizedBox(width: 3),
-                      Text(s.phone, style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppConstants.onSurfaceVariant))),
-                    ]),
-                  ],
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text('${s.overallRate}%', style: GoogleFonts.inter(textStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: attention ? AppConstants.error : AppConstants.primary))),
-                  Text('${s.present}/$schoolDays days', style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700, color: AppConstants.outline))),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 4,
-            runSpacing: 4,
-            children: cells.map((c) {
-              Color color = AppConstants.outlineVariant;
-              if (c.status == 'present') color = AppConstants.emerald;
-              if (c.status == 'absent') color = AppConstants.error;
-              return Container(width: 12, height: 12, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)));
-            }).toList(),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(child: _miniStat(l10n.teacherReportsPresentWord, '${s.present}', AppConstants.emerald)),
-              const SizedBox(width: 6),
-              Expanded(child: _miniStat(l10n.teacherReportsAbsentWord, '${s.absent}', AppConstants.error)),
-              const SizedBox(width: 6),
-              Expanded(child: _miniStat(l10n.teacherReportsNoRecordWord, '${s.noRecord}', AppConstants.onSurfaceVariant)),
-            ],
-          ),
-          if (attention) ...[
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: AppConstants.errorContainer.withOpacity(0.5), borderRadius: BorderRadius.circular(12)),
-              child: Row(
-                children: [
-                  const Icon(Icons.warning_amber_rounded, size: 15, color: AppConstants.error),
-                  const SizedBox(width: 6),
-                  Expanded(child: Text(l10n.teacherReportsAttendanceBelow75, style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppConstants.error)))),
-                ],
-              ),
-            ),
-          ],
         ],
       ),
     );
@@ -1127,8 +1056,9 @@ class _IndividualReportSheetState extends State<_IndividualReportSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final student = _selectedStudent;
+    final langCode = Localizations.localeOf(context).languageCode;
     final stats = student != null ? computeReportStats(_attendance, _start, _end) : null;
-    final breakdown = stats != null ? getMonthlyBreakdown(stats.dateStatusMap, _start, _end) : <MonthBreakdown>[];
+    final breakdown = stats != null ? getMonthlyBreakdown(stats.dateStatusMap, _start, _end, langCode: langCode) : <MonthBreakdown>[];
     final testRows = mapIndividualTestRows(_results);
 
     return DraggableScrollableSheet(
@@ -1220,7 +1150,7 @@ class _IndividualReportSheetState extends State<_IndividualReportSheet> {
                                   ),
                             const SizedBox(height: 10),
                             ReportPeriodFilter(
-                              presets: kModalDatePresets,
+                              presets: localizedModalDatePresets(l10n),
                               selectedPreset: _preset,
                               onPresetChanged: _applyPreset,
                               startDate: _start,
@@ -1308,6 +1238,7 @@ class _IndividualReportSheetState extends State<_IndividualReportSheet> {
                                           end: _end,
                                           breakdown: breakdown,
                                           testRows: testRows,
+                                          langCode: langCode,
                                         ),
                                       ),
                                       icon: const Icon(Icons.table_view_rounded, size: 14),

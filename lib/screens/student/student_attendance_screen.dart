@@ -6,6 +6,7 @@ import '../../constants.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/stat_card.dart';
+import '../../widgets/absence_details_sheet.dart';
 import '../../widgets/simple_bar_chart.dart';
 import '../../widgets/donut_chart.dart';
 import '../../widgets/role_bottom_nav.dart';
@@ -28,6 +29,7 @@ class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> {
   int _total = 0;
   int _present = 0;
   int _absent = 0;
+  int _absentDistinctDays = 0;
   int _late = 0;
   List<dynamic> _records = [];
   DateTime _calendarMonth = DateTime(DateTime.now().year, DateTime.now().month, 1);
@@ -100,6 +102,9 @@ class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> {
         _total = data['total'] ?? 0;
         _present = data['present'] ?? 0;
         _absent = data['absent'] ?? 0;
+        _absentDistinctDays = (data['absent_distinct_days'] ?? data['absent_days'] ?? _absent) is int
+            ? (data['absent_distinct_days'] ?? data['absent_days'] ?? _absent)
+            : ((data['absent_distinct_days'] ?? data['absent_days'] ?? _absent) as num).toInt();
         _late = data['late'] ?? 0;
       }
 
@@ -113,8 +118,6 @@ class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> {
 
     if (mounted) setState(() => _isLoading = false);
   }
-
-  String get _classRank => _percentage >= 95 ? '#1' : (_percentage >= 90 ? '#2' : '#3');
 
   @override
   Widget build(BuildContext context) {
@@ -150,7 +153,18 @@ class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> {
                             children: [
                               StatCard(icon: Icons.event_available, color: AppConstants.emerald, value: '$_present/$_total', label: l10n.attendanceDaysPresent),
                               const SizedBox(height: AppConstants.spaceSm),
-                              StatCard(icon: Icons.event_busy, color: AppConstants.error, value: '$_absent', label: l10n.attendanceDaysAbsent),
+                              StatCard(
+                                icon: Icons.event_busy,
+                                color: AppConstants.error,
+                                value: '$_absentDistinctDays',
+                                label: '${l10n.attendanceDaysAbsent} • ${l10n.studentDashTapForDetails}',
+                                onTap: () {
+                                  final user = Provider.of<AuthProvider>(context, listen: false).user;
+                                  if (user != null) {
+                                    showAbsenceDetailsSheet(context, studentId: user.id);
+                                  }
+                                },
+                              ),
                             ],
                           ),
                         ),

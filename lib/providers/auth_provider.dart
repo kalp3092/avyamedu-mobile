@@ -280,6 +280,113 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  /// Updates account credentials (name, email, phone, and/or password) via
+  /// PUT /auth/me/credentials. Returns null on success or a user-facing error
+  /// message on failure (e.g. 400 wrong password / validation, 409 conflict).
+  Future<String?> updateCredentials({
+    String? firstName,
+    String? lastName,
+    String? email,
+    String? phone,
+    String? currentPassword,
+    String? newPassword,
+  }) async {
+    if (_user == null) {
+      return _currentLanguage == 'gu' ? 'પ્રમાણિત નથી.' : 'Not authenticated.';
+    }
+    _lastError = null;
+
+    final payload = <String, dynamic>{};
+    if (firstName != null) payload['first_name'] = firstName.trim();
+    if (lastName != null) payload['last_name'] = lastName.trim();
+    if (email != null) payload['email'] = email.trim().toLowerCase();
+    if (phone != null) payload['phone'] = phone.trim();
+    if (currentPassword != null && currentPassword.isNotEmpty) {
+      payload['current_password'] = currentPassword;
+    }
+    if (newPassword != null && newPassword.isNotEmpty) {
+      payload['new_password'] = newPassword;
+    }
+
+    try {
+      final res = await apiService.put('/auth/me/credentials', payload);
+      Map<String, dynamic> data = {};
+      try {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map) {
+          data = Map<String, dynamic>.from(decoded);
+        }
+      } catch (_) {}
+
+      if (res.statusCode == 200) {
+        final access = (data['access'] ?? data['access_token'])?.toString();
+        final refresh = (data['refresh'] ?? data['refresh_token'])?.toString();
+        final nestedUser = data['user'] is Map ? Map<String, dynamic>.from(data['user'] as Map) : null;
+        final currentJson = _user!.toJson();
+        final merged = <String, dynamic>{
+          ...currentJson,
+          ...data,
+          if (nestedUser != null) ...nestedUser,
+        };
+        merged.remove('access');
+        merged.remove('refresh');
+        merged.remove('access_token');
+        merged.remove('refresh_token');
+        merged.remove('detail');
+        merged.remove('user');
+        merged.remove('organization');
+
+        if (access != null && access.isNotEmpty) {
+          await apiService.setTokens(
+            access: access,
+            refresh: (refresh != null && refresh.isNotEmpty) ? refresh : apiService.refreshToken,
+          );
+        }
+
+        _user = UserProfile.fromJson(merged);
+        final updatedJson = _user!.toJson();
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('user_profile', jsonEncode(updatedJson));
+        await _upsertSavedAccount(
+          access: access ?? apiService.token ?? '',
+          refresh: (refresh != null && refresh.isNotEmpty) ? refresh : apiService.refreshToken,
+          userJson: updatedJson,
+        );
+        notifyListeners();
+        unawaited(fetchLinkedProfiles());
+        return null;
+      }
+
+      final detail = (data['detail'] ?? data['error'] ?? data['message'])?.toString();
+      if (detail != null && detail.isNotEmpty) {
+        _lastError = detail;
+        return detail;
+      }
+      if (res.statusCode == 400) {
+        _lastError = _currentLanguage == 'gu'
+            ? 'અમાન્ય ઇનપુટ અથવા ખોટો વર્તમાન પાસવર્ડ.'
+            : 'Invalid input or incorrect current password.';
+        return _lastError;
+      }
+      if (res.statusCode == 409) {
+        _lastError = _currentLanguage == 'gu'
+            ? 'ઇમેઇલ અથવા ફોન નંબર પહેલેથી ઉપયોગમાં છે.'
+            : 'Email or phone number is already in use.';
+        return _lastError;
+      }
+      _lastError = _currentLanguage == 'gu'
+          ? 'ઓળખપત્ર અપડેટ કરવામાં નિષ્ફળ (${res.statusCode}).'
+          : 'Failed to update credentials (${res.statusCode}).';
+      return _lastError;
+    } catch (e) {
+      print('Failed to update credentials: $e');
+      _lastError = _currentLanguage == 'gu'
+          ? 'સર્વર સુધી પહોંચી શકાયું નથી. કૃપા કરીને તમારું કનેક્શન તપાસો.'
+          : 'Could not reach the server. Please check your connection.';
+      return _lastError;
+    }
+  }
+
   // Persists the user's language choice on their account (mirrors the web
   // app's AuthContext.changeLanguage — PATCH /auth/me/language), so the
   // preference follows them across devices and resets to English on

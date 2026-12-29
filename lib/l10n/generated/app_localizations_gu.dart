@@ -36,7 +36,7 @@ class AppLocalizationsGu extends AppLocalizations {
   String get languageSectionSubtitle => 'એપ્લિકેશનમાં વપરાતી ભાષા પસંદ કરો';
 
   @override
-  String get languageEnglish => 'English';
+  String get languageEnglish => 'અંગ્રેજી';
 
   @override
   String get languageGujarati => 'ગુજરાતી';
@@ -53,7 +53,7 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get settingsLanguageMenuSubtitle =>
-      'તમારા ખાતા માટે English અથવા ગુજરાતી પસંદ કરો';
+      'તમારા ખાતા માટે અંગ્રેજી અથવા ગુજરાતી પસંદ કરો';
 
   @override
   String get settingsRoleSuperadmin => 'સુપર એડમિન';
@@ -74,7 +74,7 @@ class AppLocalizationsGu extends AppLocalizations {
   String get settingsTitlePreferences => 'વપરાશકર્તા પસંદગીઓ';
 
   @override
-  String get settingsTitleSupport => 'સહાય અને FAQ';
+  String get settingsTitleSupport => 'સહાય અને પ્રશ્નોત્તરી';
 
   @override
   String get settingsTitleAcademicProfile => 'શૈક્ષણિક પ્રોફાઇલ';
@@ -171,7 +171,7 @@ class AppLocalizationsGu extends AppLocalizations {
   String get settingsEmailSubtitle => 'સાપ્તાહિક સંસ્થાકીય સારાંશ અહેવાલો';
 
   @override
-  String get settingsFaqTitle => 'FAQ સપોર્ટ કેન્દ્ર';
+  String get settingsFaqTitle => 'વારંવાર પૂછાતા પ્રશ્નો સહાય કેન્દ્ર';
 
   @override
   String get settingsFaqSubtitle =>
@@ -835,10 +835,10 @@ class AppLocalizationsGu extends AppLocalizations {
   String get reportsPerformanceReportsTitle => 'રિપોર્ટ';
 
   @override
-  String get reportsExportPdf => 'PDF એક્સપોર્ટ કરો';
+  String get reportsExportPdf => 'પીડીએફ એક્સપોર્ટ કરો';
 
   @override
-  String get reportsExportCsv => 'CSV એક્સપોર્ટ કરો';
+  String get reportsExportCsv => 'સીએસવી એક્સપોર્ટ કરો';
 
   @override
   String get reportsDetailedAttendanceReportTitle => 'વિગતવાર હાજરી અહેવાલ';
@@ -1755,14 +1755,14 @@ class AppLocalizationsGu extends AppLocalizations {
   String get teacherStudentsAddStudentButton => 'વિદ્યાર્થી ઉમેરો';
 
   @override
-  String get teacherStudentsBulkUploadHeader => 'CSV દ્વારા બલ્ક અપલોડ';
+  String get teacherStudentsBulkUploadHeader => 'સીએસવી દ્વારા બલ્ક અપલોડ';
 
   @override
   String get teacherStudentsBulkUploadDesc =>
-      'અપલોડ કરતા પહેલા એક્સેલ શીટને CSV તરીકે એક્સપોર્ટ કરો';
+      'અપલોડ કરતા પહેલા એક્સેલ શીટને સીએસવી તરીકે એક્સપોર્ટ કરો';
 
   @override
-  String get teacherStudentsChooseCsv => 'CSV ફાઇલ પસંદ કરો';
+  String get teacherStudentsChooseCsv => 'સીએસવી ફાઇલ પસંદ કરો';
 
   @override
   String teacherStudentsRowsParsed(int count) {
@@ -2074,7 +2074,7 @@ class AppLocalizationsGu extends AppLocalizations {
   String get adminDashAuditChatLogs => 'ચેટ લોગ ઓડિટ કરો';
 
   @override
-  String get adminDashAuditSmsLogs => 'SMS લોગ ઓડિટ કરો';
+  String get adminDashAuditSmsLogs => 'એસએમએસ લોગ ઓડિટ કરો';
 
   @override
   String get adminDashClassSchedules => 'વર્ગ સમયપત્રકો';
@@ -2127,7 +2127,7 @@ class AppLocalizationsGu extends AppLocalizations {
   String get adminUsersTitle => 'વપરાશકર્તા સંચાલન';
 
   @override
-  String get adminUsersImportTooltip => 'CSV/Excel દ્વારા આયાત કરો';
+  String get adminUsersImportTooltip => 'સ્પ્રેડશીટ દ્વારા આયાત કરો';
 
   @override
   String adminUsersTabClasses(int count) {
@@ -2154,7 +2154,7 @@ class AppLocalizationsGu extends AppLocalizations {
   String get adminUsersAddClassTitle => 'નવો વર્ગ ઉમેરો';
 
   @override
-  String get adminUsersGradeHint => 'ધોરણ / Std (દા.ત. 10)';
+  String get adminUsersGradeHint => 'ધોરણ (દા.ત. 10)';
 
   @override
   String get adminUsersSectionHint => 'વિભાગ (વૈકલ્પિક, દા.ત. A)';
@@ -2436,14 +2436,14 @@ class AppLocalizationsGu extends AppLocalizations {
       '(મોકલનાર દ્વારા સંદેશ કાઢી નાખવામાં આવ્યો)';
 
   @override
-  String get adminSmsLogsTitle => 'SMS લોગ ઓડિટ';
+  String get adminSmsLogsTitle => 'એસએમએસ લોગ ઓડિટ';
 
   @override
   String get adminSmsLogsSearchHint =>
       'પ્રાપ્તકર્તા અથવા સામગ્રી દ્વારા શોધો...';
 
   @override
-  String get adminSmsLogsNoRecordsFound => 'કોઈ SMS રેકોર્ડ મળ્યા નથી.';
+  String get adminSmsLogsNoRecordsFound => 'કોઈ એસએમએસ રેકોર્ડ મળ્યા નથી.';
 
   @override
   String get adminSmsLogsUnknownRecipient => 'અજ્ઞાત પ્રાપ્તકર્તા';
@@ -2639,7 +2639,7 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String pointsCardAttendanceLabel(int streak) {
-    return 'હાજરી પોઈન્ટ • $streak/15d સ્ટ્રીક';
+    return 'હાજરી પોઈન્ટ • $streak/15 દિવસ સ્ટ્રીક';
   }
 
   @override
@@ -3250,4 +3250,798 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get studentComplaintsSave => 'નોંધ સાચવો';
+
+  @override
+  String get settingsEmailLabel => 'ઇમેઇલ';
+
+  @override
+  String get settingsEmailInvalid => 'કૃપા કરીને માન્ય ઇમેઇલ સરનામું દાખલ કરો.';
+
+  @override
+  String get settingsPhoneOptionalHint => 'ફોન નંબર (વૈકલ્પિક)';
+
+  @override
+  String get settingsPhoneInvalid => 'કૃપા કરીને માન્ય ફોન નંબર દાખલ કરો.';
+
+  @override
+  String get settingsPasswordSecurityHeader => 'પાસવર્ડ અને સુરક્ષા';
+
+  @override
+  String get settingsCurrentPassword => 'વર્તમાન પાસવર્ડ';
+
+  @override
+  String get settingsCurrentPasswordRequired =>
+      'ઇમેઇલ, ફોન અથવા પાસવર્ડ બદલવા માટે વર્તમાન પાસવર્ડ જરૂરી છે.';
+
+  @override
+  String get settingsNewPassword => 'નવો પાસવર્ડ (વૈકલ્પિક)';
+
+  @override
+  String get settingsConfirmNewPassword => 'નવા પાસવર્ડની પુષ્ટિ કરો';
+
+  @override
+  String get settingsPasswordTooShort =>
+      'પાસવર્ડ ઓછામાં ઓછા 8 અક્ષરોનો હોવો જોઈએ.';
+
+  @override
+  String get settingsPasswordsDoNotMatch => 'નવા પાસવર્ડ મેળ ખાતા નથી.';
+
+  @override
+  String get settingsShowPassword => 'પાસવર્ડ બતાવો';
+
+  @override
+  String get settingsHidePassword => 'પાસવર્ડ છુપાવો';
+
+  @override
+  String get notificationJustNow => 'અત્યારે';
+
+  @override
+  String get notificationMessageHeader => 'સંદેશ';
+
+  @override
+  String get notificationNoAdditionalText => 'કોઈ વધારાનો સંદેશ નથી.';
+
+  @override
+  String get notificationBackToNotifications => 'સૂચનાઓ પર પાછા જાઓ';
+
+  @override
+  String get notificationTypeAttendance => 'હાજરી';
+
+  @override
+  String get notificationTypeHomework => 'ગૃહકાર્ય';
+
+  @override
+  String get notificationTypeLeave => 'રજા અપડેટ';
+
+  @override
+  String get notificationTypeResult => 'પરીક્ષા પરિણામ';
+
+  @override
+  String get notificationTypeTest => 'વર્ગ કસોટી';
+
+  @override
+  String get notificationTypeChat => 'સંદેશ';
+
+  @override
+  String get notificationTypeSchedule => 'સમયપત્રક';
+
+  @override
+  String get notificationTypeAnnouncement => 'જાહેરાત';
+
+  @override
+  String get notificationTypeStudyMaterial => 'અભ્યાસ સાહિત્ય';
+
+  @override
+  String get notificationTypeGeneral => 'સામાન્ય સૂચના';
+
+  @override
+  String get notificationsTriggeringTest => 'પરીક્ષણ સૂચના મોકલી રહ્યા છીએ...';
+
+  @override
+  String get notificationsSendTestTooltip => 'પરીક્ષણ સૂચના મોકલો';
+
+  @override
+  String get notificationsOffBanner =>
+      'સૂચનાઓ બંધ છે. ફોન ચેતવણીઓ ચાલુ કરવા ટેપ કરો.';
+
+  @override
+  String get notificationsEnableButton => 'ચાલુ કરો';
+
+  @override
+  String get greetingMorning => 'શુભ સવાર';
+
+  @override
+  String get greetingAfternoon => 'શુભ બપોર';
+
+  @override
+  String get greetingEvening => 'શુભ સાંજ';
+
+  @override
+  String get commonTryAgain => 'ફરી પ્રયાસ કરો';
+
+  @override
+  String get commonEdit => 'સંપાદિત કરો';
+
+  @override
+  String get commonAdd => 'ઉમેરો';
+
+  @override
+  String get commonNoDataAvailable => 'કોઈ માહિતી ઉપલબ્ધ નથી';
+
+  @override
+  String get commonNoDataYet => 'હજુ સુધી કોઈ માહિતી નથી';
+
+  @override
+  String get commonNetworkError => 'નેટવર્ક ભૂલ. કૃપા કરીને ફરી પ્રયાસ કરો.';
+
+  @override
+  String get commonUnknown => 'અજ્ઞાત';
+
+  @override
+  String get commonTeacherFallback => 'શિક્ષક';
+
+  @override
+  String get commonGeneralSubject => 'સામાન્ય';
+
+  @override
+  String get commonUserFallback => 'વપરાશકર્તા';
+
+  @override
+  String get launchPoweredBy => 'અવ્યમ એજ્યુ દ્વારા સંચાલિત';
+
+  @override
+  String get studentDashAbsentTodayTitle => 'આજે ગેરહાજર';
+
+  @override
+  String get studentDashAbsentTodaySubtitle =>
+      'આજે તમને ગેરહાજર નોંધવામાં આવ્યા છે. સંપૂર્ણ વિગતો જોવા માટે ટેપ કરો.';
+
+  @override
+  String get studentDashTapForDetails => 'વિગતો જોવા માટે ટેપ કરો';
+
+  @override
+  String get studentDashSubjectMastery => 'વિષય નિપુણતા';
+
+  @override
+  String get studentDashTestDistribution => 'કસોટી વિતરણ';
+
+  @override
+  String get studentDashAttendanceShort => 'હાજરી';
+
+  @override
+  String get studentDashTeacherRemarksTitle => 'શિક્ષકની નોંધો';
+
+  @override
+  String studentDashPointsSuffix(int points) {
+    return '$points પોઈન્ટ';
+  }
+
+  @override
+  String get absenceDetailsTitle => 'ગેરહાજરી વિગતો';
+
+  @override
+  String get absenceDetailsSubtitle => 'તમારી ગેરહાજરી નોંધોનો સંપૂર્ણ ઇતિહાસ';
+
+  @override
+  String get absenceDetailsEmpty =>
+      'કોઈ ગેરહાજરી નોંધાઈ નથી! ઉત્તમ હાજરી જાળવી રાખો.';
+
+  @override
+  String get absenceDetailsLoadError => 'ગેરહાજરી વિગતો લોડ થઈ શકી નથી.';
+
+  @override
+  String get absenceDetailsDateTime => 'તારીખ અને સમય';
+
+  @override
+  String get absenceDetailsSubject => 'વિષય';
+
+  @override
+  String get absenceDetailsClass => 'વર્ગ';
+
+  @override
+  String get absenceDetailsTeacher => 'સોંપાયેલ શિક્ષક';
+
+  @override
+  String absenceDetailsTotalCount(int count) {
+    return '$count ગેરહાજરી';
+  }
+
+  @override
+  String get forceUpdateTitle => 'અપડેટ જરૂરી છે';
+
+  @override
+  String get forceUpdateBody =>
+      'એપ્લિકેશનનું નવું વર્ઝન ઉપલબ્ધ છે. અવ્યમ એજ્યુનો ઉપયોગ ચાલુ રાખવા માટે કૃપા કરીને અપડેટ કરો.';
+
+  @override
+  String forceUpdateVersion(String version) {
+    return 'વર્તમાન વર્ઝન: $version';
+  }
+
+  @override
+  String get forceUpdateButton => 'પ્લે સ્ટોર પર અપડેટ કરો';
+
+  @override
+  String get appUpdateAvailableTitle => 'અપડેટ ઉપલબ્ધ છે';
+
+  @override
+  String appUpdateBody(String versionSuffix) {
+    return 'ગૂગલ પ્લે સ્ટોર પર અવ્યમ એજ્યુનું નવું અપડેટ ઉપલબ્ધ છે.$versionSuffix';
+  }
+
+  @override
+  String get appUpdateSubtitle =>
+      'નવીનતમ સુવિધાઓ, પ્રદર્શન સુધારાઓ અને બગ ફિક્સ મેળવવા માટે કૃપા કરીને અપડેટ કરો.';
+
+  @override
+  String get appUpdateLater => 'પછીથી';
+
+  @override
+  String get appUpdateNow => 'અપડેટ કરો';
+
+  @override
+  String get settingsOrgTitle => 'સંસ્થા સેટિંગ્સ';
+
+  @override
+  String get settingsOrgSubtitle =>
+      'તમારી સંસ્થાનો ફોટો/લોગો અને પ્રદર્શન નામ ઉમેરો અથવા સંપાદિત કરો';
+
+  @override
+  String get settingsOrgLogoTitle => 'સંસ્થાનો ફોટો / લોગો';
+
+  @override
+  String get settingsOrgLogoHint =>
+      '2 એમબી સુધીના પીએનજી, જેપીજી અથવા વેબપી. વેબસાઇટ અને મોબાઇલ એપ પર બતાવવામાં આવે છે.';
+
+  @override
+  String get settingsOrgLogoTooLarge =>
+      'લોગો છબી 2 એમબી અથવા તેનાથી નાની હોવી જોઈએ.';
+
+  @override
+  String get settingsOrgLogoUpdated => 'સંસ્થાનો લોગો સફળતાપૂર્વક અપડેટ થયો!';
+
+  @override
+  String get settingsOrgLogoRemoved => 'સંસ્થાનો લોગો દૂર કરવામાં આવ્યો.';
+
+  @override
+  String get settingsOrgLogoUploadBtn => 'લોગો અપલોડ કરો';
+
+  @override
+  String get settingsOrgLogoChangeBtn => 'લોગો બદલો';
+
+  @override
+  String get settingsOrgLogoUploading => 'અપલોડ થઈ રહ્યું છે...';
+
+  @override
+  String get settingsOrgLogoRemoveBtn => 'દૂર કરો';
+
+  @override
+  String get settingsOrgNameTitle => 'સંસ્થાનું પ્રદર્શન નામ';
+
+  @override
+  String get settingsOrgNameHint => 'તમારી શાળા અથવા સંસ્થાનું નામ દાખલ કરો';
+
+  @override
+  String get settingsOrgNameEmpty => 'સંસ્થાનું નામ ખાલી હોઈ શકતું નથી.';
+
+  @override
+  String get settingsOrgNameUpdated => 'સંસ્થાનું નામ સફળતાપૂર્વક અપડેટ થયું!';
+
+  @override
+  String get settingsOrgSaveChanges => 'ફેરફારો સાચવો';
+
+  @override
+  String settingsComplaintsTotal(int count) {
+    return 'કુલ નોંધો: $count';
+  }
+
+  @override
+  String get settingsComplaintsSubtitle =>
+      'નીચે તમારા શિક્ષકો દ્વારા આપવામાં આવેલો પ્રતિસાદ જુઓ.';
+
+  @override
+  String get settingsComplaintsLoadFailed => 'નોંધો લોડ કરવામાં નિષ્ફળ';
+
+  @override
+  String get settingsComplaintsConnectError => 'સર્વર સાથે જોડાવામાં ભૂલ';
+
+  @override
+  String get settingsComplaintsDefaultLine =>
+      'શિક્ષક દ્વારા નોંધ દાખલ કરવામાં આવી.';
+
+  @override
+  String get accountSwitchLinkedRoles => 'જોડાયેલી ભૂમિકાઓ (1-ટેપ સ્વિચ)';
+
+  @override
+  String get accountSwitchSavedAccounts => 'સાચવેલા ખાતા';
+
+  @override
+  String get loginChooseRoleTitle => 'ખાતાની ભૂમિકા પસંદ કરો';
+
+  @override
+  String get loginSelectStudentTitle => 'વિદ્યાર્થી પ્રોફાઇલ પસંદ કરો';
+
+  @override
+  String get loginMultiRoleSubtitle =>
+      'આ ઓળખપત્રો સાથે બહુવિધ ભૂમિકાઓ જોડાયેલી છે. તમે કેવી રીતે આગળ વધવા માંગો છો તે પસંદ કરો:';
+
+  @override
+  String get loginMultiStudentSubtitle =>
+      'આ મોબાઇલ નંબર હેઠળ બહુવિધ વિદ્યાર્થીઓ નોંધાયેલા છે. આગળ વધવા માટે પ્રોફાઇલ પસંદ કરો:';
+
+  @override
+  String get pieChartTotalTests => 'કસોટીઓ';
+
+  @override
+  String pieChartTestsCount(int count) {
+    return '$count કસોટી';
+  }
+
+  @override
+  String pieChartSummary(int total, int subjects) {
+    return 'કુલ: $subjects વિષયોમાં $total કસોટીઓ';
+  }
+
+  @override
+  String areaChartTarget(int pct) {
+    return 'લક્ષ્ય ($pct%)';
+  }
+
+  @override
+  String get radarNoSubjectData => 'વિષયની કોઈ માહિતી ઉપલબ્ધ નથી';
+
+  @override
+  String get reportPresetWeek => 'ગયું અઠવાડિયું';
+
+  @override
+  String get reportPresetMonth => 'ગયો મહિનો';
+
+  @override
+  String get reportPreset3Months => 'છેલ્લા 3 મહિના';
+
+  @override
+  String get reportPresetJoining => 'જોડાયા ત્યારથી';
+
+  @override
+  String get reportPresetCustom => 'કસ્ટમ શ્રેણી';
+
+  @override
+  String get addOrgTitle => 'સંસ્થા ઉમેરો';
+
+  @override
+  String get addOrgNameLabel => 'સંસ્થાનું નામ *';
+
+  @override
+  String get addOrgNameMinError => 'ઓછામાં ઓછા 2 અક્ષરો દાખલ કરો';
+
+  @override
+  String get addOrgPlanLabel => 'પ્લાન';
+
+  @override
+  String get addOrgPlanStandard => 'સ્ટાન્ડર્ડ';
+
+  @override
+  String get addOrgPlanFree => 'ફ્રી';
+
+  @override
+  String get addOrgPlanEnterprise => 'એન્ટરપ્રાઇઝ';
+
+  @override
+  String get addOrgOwnerLabel => 'માલિક / સંચાલકનું નામ';
+
+  @override
+  String get addOrgAdminEmailLabel => 'સંચાલક ઇમેઇલ *';
+
+  @override
+  String get addOrgAdminPasswordLabel =>
+      'સંચાલક પાસવર્ડ * (ઓછામાં ઓછા 8 અક્ષરો)';
+
+  @override
+  String get addOrgGeneratePassword => 'પાસવર્ડ બનાવો';
+
+  @override
+  String get addOrgCreateButton => 'સંસ્થા બનાવો';
+
+  @override
+  String get editOrgTitle => 'સંસ્થા સંપાદિત કરો';
+
+  @override
+  String get editOrgDiscardTitle => 'ફેરફારો રદ કરવા છે?';
+
+  @override
+  String get editOrgDiscardBody =>
+      'આ સંસ્થામાં તમારા વણસાચવેલા ફેરફારો છે. અત્યારે બહાર નીકળવાથી તે રદ થઈ જશે.';
+
+  @override
+  String get editOrgKeepEditing => 'સંપાદન ચાલુ રાખો';
+
+  @override
+  String get editOrgDiscard => 'રદ કરો';
+
+  @override
+  String get editOrgReset => 'રીસેટ કરો';
+
+  @override
+  String get editOrgProfileSection => 'સંસ્થા પ્રોફાઇલ';
+
+  @override
+  String get editOrgProfileSubtitle => 'મુખ્ય ઓળખ અને સબ્સ્ક્રિપ્શન પ્લાન';
+
+  @override
+  String get editOrgOwnerSection => 'માલિક અને સંપર્ક';
+
+  @override
+  String get editOrgOwnerSubtitle => 'મુખ્ય સંપર્ક અને બિલિંગ વિગતો';
+
+  @override
+  String get editOrgLocationSection => 'સ્થાન';
+
+  @override
+  String get editOrgLocationSubtitle => 'કેમ્પસનું સરનામું અને વિસ્તાર';
+
+  @override
+  String get editOrgAdminSection => 'સંચાલક ઍક્સેસ અને સુરક્ષા';
+
+  @override
+  String get editOrgAdminSubtitle =>
+      'સંસ્થાના સંચાલકનો લૉગિન પાસવર્ડ રીસેટ કરો';
+
+  @override
+  String get editOrgGenerateStrongPassword => 'મજબૂત પાસવર્ડ બનાવો';
+
+  @override
+  String get editOrgCopyPassword => 'પાસવર્ડ કૉપિ કરો';
+
+  @override
+  String get editOrgPasswordCopied => 'સંચાલક પાસવર્ડ ક્લિપબોર્ડ પર કૉપિ થયો';
+
+  @override
+  String get editOrgUpdated => 'સંસ્થા અપડેટ થઈ';
+
+  @override
+  String get editOrgAndPasswordUpdated => 'સંસ્થા અને સંચાલક પાસવર્ડ અપડેટ થયા';
+
+  @override
+  String get editOrgNameRequired => 'સંસ્થાનું નામ જરૂરી છે';
+
+  @override
+  String get editOrgNameHint => 'દા.ત. સનરાઇઝ પબ્લિક સ્કૂલ';
+
+  @override
+  String get editOrgWebsiteLabel => 'વેબસાઇટ લિંક';
+
+  @override
+  String get editOrgOwnerNameLabel => 'માલિકનું નામ';
+
+  @override
+  String get editOrgOwnerPhoneLabel => 'માલિકનો ફોન';
+
+  @override
+  String get editOrgContactEmailLabel => 'સંપર્ક ઇમેઇલ';
+
+  @override
+  String get editOrgContactPhoneLabel => 'સંપર્ક ફોન';
+
+  @override
+  String get editOrgStreetAddressLabel => 'શેરી સરનામું';
+
+  @override
+  String get editOrgStreetAddressHint => 'મકાન, શેરી, સીમાચિહ્ન';
+
+  @override
+  String get editOrgAdminAccountLabel => 'સંચાલક ખાતું';
+
+  @override
+  String get editOrgNewAdminPasswordLabel => 'નવો સંચાલક પાસવર્ડ';
+
+  @override
+  String get editOrgPasswordHelper => 'વર્તમાન પાસવર્ડ યથાવત રાખવા ખાલી છોડો.';
+
+  @override
+  String get editOrgSubscriptionPlan => 'સબ્સ્ક્રિપ્શન પ્લાન';
+
+  @override
+  String get orgsAddOrg => 'સંસ્થા ઉમેરો';
+
+  @override
+  String get orgsPauseTitle => 'સંસ્થા થોભાવો';
+
+  @override
+  String get orgsPauseBody =>
+      'થોભાવવાની અવધિ પૂરી ન થાય ત્યાં સુધી સંચાલકો, શિક્ષકો અને વિદ્યાર્થીઓ અવરોધિત રહેશે.';
+
+  @override
+  String get orgsPauseOneMonth => '1 મહિનો';
+
+  @override
+  String get orgsPausePickDate => 'અંતિમ તારીખ પસંદ કરો';
+
+  @override
+  String orgsPauseUntil(String date) {
+    return '$date સુધી';
+  }
+
+  @override
+  String get orgsPauseReasonHint => 'કારણ (વૈકલ્પિક)';
+
+  @override
+  String get orgsPauseButton => 'થોભાવો';
+
+  @override
+  String get orgsResumeButton => 'ફરી શરૂ કરો';
+
+  @override
+  String get orgsPausedToast => 'સંસ્થા થોભાવવામાં આવી';
+
+  @override
+  String get orgsResumedToast => 'સંસ્થા ફરી શરૂ થઈ';
+
+  @override
+  String get orgsDeletedToast => 'સંસ્થા કાઢી નાખવામાં આવી';
+
+  @override
+  String get orgsDeleteTitle => 'સંસ્થા કાઢી નાખો';
+
+  @override
+  String get orgsDeleteBody =>
+      'આ સંસ્થા અને તેનો બધો ડેટા (વિદ્યાર્થીઓ, શિક્ષકો, વર્ગો, ગૃહકાર્ય, પરિણામો, ચેટ વગેરે) કાયમ માટે કાઢી નાખશે. આ પૂર્વવત્ કરી શકાશે નહીં.';
+
+  @override
+  String orgsDeleteConfirmPrompt(String name) {
+    return 'પુષ્ટિ કરવા માટે \"$name\" લખો:';
+  }
+
+  @override
+  String statsSelectedDate(String date) {
+    return 'પસંદ કરેલ: $date';
+  }
+
+  @override
+  String get statsNoTestsOnDate => 'આ તારીખે કોઈ કસોટી નથી';
+
+  @override
+  String statsTestsRecordedCount(int count) {
+    return '$count કસોટી પરિણામ નોંધાયા';
+  }
+
+  @override
+  String statsAttMarksSummary(String att, String marks) {
+    return 'હાજરી: $att% • ગુણ: $marks%';
+  }
+
+  @override
+  String get adminUsersImportTargetTitle => 'આયાત માટે લક્ષ્ય વર્ગ';
+
+  @override
+  String get adminUsersImportTargetSubtitle =>
+      'ફાઇલમાં ગમે તે વર્ગ લખ્યો હોય, સ્પ્રેડશીટના બધા વિદ્યાર્થીઓ આ વર્ગમાં ઉમેરાશે.';
+
+  @override
+  String get adminUsersExistingClass => 'હાલનો વર્ગ';
+
+  @override
+  String get adminUsersCreateNew => '+ નવો બનાવો';
+
+  @override
+  String get adminUsersSelectClass => 'વર્ગ પસંદ કરો';
+
+  @override
+  String adminUsersClassStudentsCount(String cls, int count) {
+    return 'વર્ગ $cls ($count વિદ્યાર્થીઓ)';
+  }
+
+  @override
+  String get adminUsersChooseFile => 'ફાઇલ પસંદ કરો';
+
+  @override
+  String get adminUsersAddSubjectTitle => 'વિષય ઉમેરો';
+
+  @override
+  String get adminUsersAddSubjectPrompt =>
+      'આ શિક્ષકને સોંપવા માટે વિષયનું નામ દાખલ કરો:';
+
+  @override
+  String get adminUsersSubjectNameLabel => 'વિષયનું નામ';
+
+  @override
+  String get adminUsersAddAndAssign => 'ઉમેરો અને સોંપો';
+
+  @override
+  String adminUsersStdPrefix(String cls) {
+    return 'ધોરણ $cls';
+  }
+
+  @override
+  String get fileLimitExceeded =>
+      'ફાઇલ 2 એમબી ની મર્યાદા કરતાં વધુ છે. કૃપા કરીને નાનો અથવા સંકુચિત દસ્તાવેજ પસંદ કરો.';
+
+  @override
+  String get filesLimitExceeded =>
+      'એક અથવા વધુ ફાઇલો 2 એમબી ની મર્યાદા કરતાં વધુ છે અને છોડી દેવામાં આવી.';
+
+  @override
+  String get chatFilesLimitExceeded =>
+      'એક અથવા વધુ ફાઇલો 2 એમબી ની મર્યાદા કરતાં વધુ છે અને જોડી શકાતી નથી.';
+
+  @override
+  String get docOpenFailed => 'દસ્તાવેજ ખોલી શકાયો નથી';
+
+  @override
+  String get cameraOpenFailed =>
+      'કેમેરા ખોલી શકાયો નથી. કૃપા કરીને પરવાનગીઓ તપાસો.';
+
+  @override
+  String get teacherTestsUploadQuestionPaper => 'પ્રશ્નપત્ર અપલોડ કરો';
+
+  @override
+  String get teacherTestsUploadAnswerKey => 'આન્સર કી અપલોડ કરો';
+
+  @override
+  String get teacherTestsChooseFromStorage =>
+      'સ્ટોરેજમાંથી દસ્તાવેજ અથવા છબી ફાઇલ પસંદ કરો';
+
+  @override
+  String get teacherTestsTakeCamera => 'સીધા કેમેરાથી ફોટો લો';
+
+  @override
+  String get teacherTestsCaptureCamera =>
+      'કેમેરાનો ઉપયોગ કરીને દસ્તાવેજ અથવા પૃષ્ઠનો ફોટો લો';
+
+  @override
+  String get teacherAttendanceCustomComplaintHint =>
+      'કોઈપણ કસ્ટમ ફરિયાદ અથવા નોંધ લખો...';
+
+  @override
+  String get downloadShareAction => 'શેર કરો';
+
+  @override
+  String downloadSavedMessage(String fileName) {
+    return '$fileName ડાઉનલોડ થયું';
+  }
+
+  @override
+  String downloadSaveFailed(String fileName) {
+    return '$fileName સાચવવામાં નિષ્ફળ';
+  }
+
+  @override
+  String downloadSaveDialogTitle(String fileName) {
+    return '$fileName સાચવો';
+  }
+
+  @override
+  String get authLoginFailed => 'લૉગિન નિષ્ફળ ગયું';
+
+  @override
+  String applyRequestFailedStatus(int statusCode) {
+    return 'વિનંતી નિષ્ફળ ગઈ ($statusCode).';
+  }
+
+  @override
+  String applyNetworkError(String error) {
+    return 'નેટવર્ક ભૂલ: $error';
+  }
+
+  @override
+  String get teacherDashSliceHighest => 'સૌથી વધુ';
+
+  @override
+  String get teacherDashSliceAverage => 'સરેરાશ';
+
+  @override
+  String get teacherDashSliceLowest => 'સૌથી ઓછું';
+
+  @override
+  String get teacherDashSlicePassRate => 'પાસ દર';
+
+  @override
+  String get orgsStatusSuspended => 'સ્થગિત';
+
+  @override
+  String get orgsStatusPaused => 'થોભાવેલ';
+
+  @override
+  String get orgsPausedUntilLabel => 'થોભાવેલ તારીખ સુધી';
+
+  @override
+  String get orgsPauseReasonLabel => 'થોભાવવાનું કારણ';
+
+  @override
+  String get commonRequestFailed => 'વિનંતી નિષ્ફળ ગઈ';
+
+  @override
+  String get adminImportBatchError => 'બેચ ભૂલ';
+
+  @override
+  String get adminUsersStdClassLabel => 'ધોરણ / વર્ગ';
+
+  @override
+  String get adminUsersAddSubjectChip => '+ વિષય ઉમેરો';
+
+  @override
+  String get leaveStatusPending => 'બાકી';
+
+  @override
+  String get leaveStatusApproved => 'મંજૂર';
+
+  @override
+  String get leaveStatusRejected => 'નામંજૂર';
+
+  @override
+  String get leaveTypeFullDay => 'સંપૂર્ણ દિવસ';
+
+  @override
+  String get leaveTypeSingleDay => 'એક દિવસ';
+
+  @override
+  String get leaveTypeMultiDay => 'બહુવિધ દિવસો';
+
+  @override
+  String get leaveTypeHalfDay => 'અડધો દિવસ';
+
+  @override
+  String get leaveTypeMedical => 'તબીબી';
+
+  @override
+  String get leaveTypeGeneral => 'રજા';
+
+  @override
+  String reportsDateRange(String start, String end) {
+    return '$start થી $end';
+  }
+
+  @override
+  String teacherReportsPercentOfStudents(String pct) {
+    return '$pct% વિદ્યાર્થીઓ';
+  }
+
+  @override
+  String get reportCopiedClipboard =>
+      'અહેવાલ કૉપિ થયો — સ્પ્રેડશીટ અથવા નોટ્સ એપમાં પેસ્ટ કરો.';
+
+  @override
+  String teacherStudentsImportFailedStatus(int statusCode) {
+    return 'આયાત નિષ્ફળ ગઈ ($statusCode)';
+  }
+
+  @override
+  String teacherStudentsImportedPartialError(
+      int success, int total, String error) {
+    return '$total માંથી $success આયાત થયા. ભૂલ: $error';
+  }
+
+  @override
+  String get adminUsersAssignSubjectsTeachers => 'વિષયો અને શિક્ષકો સોંપો';
+
+  @override
+  String adminUsersAssignSubjectsSubtitle(String cls, int count) {
+    return 'પસંદ કરેલ વિષયો ધોરણ $cls ના બધા $count વિદ્યાર્થીઓને સોંપવામાં આવશે.';
+  }
+
+  @override
+  String adminUsersSubjectsCountSuffix(int count) {
+    return '$count વિષય(ઓ)';
+  }
+
+  @override
+  String get adminUsersSelectSubjects => 'વિષયો પસંદ કરો';
+
+  @override
+  String get adminUsersAddCustomSubjectHint => 'કસ્ટમ વિષય ઉમેરો...';
+
+  @override
+  String get adminUsersAssignTeachersToSubjects => 'વિષયો માટે શિક્ષકો સોંપો';
+
+  @override
+  String get adminUsersNoTeacherOptional => 'કોઈ શિક્ષક સોંપેલ નથી (વૈકલ્પિક)';
+
+  @override
+  String get adminUsersSaveAssignments => 'સોંપણી સાચવો';
+
+  @override
+  String get adminUsersAssignmentsSaved =>
+      'વર્ગના વિષયો અને શિક્ષકો અપડેટ થયા.';
+
+  @override
+  String get adminUsersAssignmentsFailed => 'વર્ગ સોંપણી સાચવવામાં નિષ્ફળ.';
 }

@@ -40,9 +40,9 @@ String _statusLabel(AppLocalizations l10n, String s) {
     case 'rejected':
       return l10n.applicationsDeclined;
     case 'suspended':
-      return 'Suspended';
+      return l10n.orgsStatusSuspended;
     case 'paused':
-      return 'Paused';
+      return l10n.orgsStatusPaused;
     default:
       return l10n.applicationsPending;
   }
@@ -129,7 +129,7 @@ class _OrganizationsScreenState extends State<OrganizationsScreen> {
         backgroundColor: AppConstants.primary,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add_business_rounded),
-        label: Text('Add Org', style: GoogleFonts.inter(fontWeight: FontWeight.w800)),
+        label: Text(l10n.orgsAddOrg, style: GoogleFonts.inter(fontWeight: FontWeight.w800)),
         onPressed: () async {
           final created = await Navigator.push<bool>(
             context,
@@ -225,9 +225,9 @@ class _OrganizationsScreenState extends State<OrganizationsScreen> {
                                                   if (changed) _load();
                                                 },
                                                 itemBuilder: (_) => [
-                                                  PopupMenuItem(value: 'pause', child: Text(status == 'paused' ? 'Resume' : 'Pause')),
-                                                  const PopupMenuItem(value: 'edit', child: Text('Edit')),
-                                                  const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                                                  PopupMenuItem(value: 'pause', child: Text(status == 'paused' ? l10n.orgsResumeButton : l10n.orgsPauseButton)),
+                                                  PopupMenuItem(value: 'edit', child: Text(l10n.commonEdit)),
+                                                  PopupMenuItem(value: 'delete', child: Text(l10n.commonDelete)),
                                                 ],
                                               ),
                                             ],
@@ -404,7 +404,7 @@ class _OrganizationDetailScreenState extends State<OrganizationDetailScreen> {
                               child: OutlinedButton.icon(
                                 onPressed: () => _run(_OrgActions.pauseOrResume(context, org)),
                                 icon: Icon(status == 'paused' ? Icons.play_arrow_rounded : Icons.pause_rounded, size: 18),
-                                label: Text(status == 'paused' ? 'Resume' : 'Pause'),
+                                label: Text(status == 'paused' ? l10n.orgsResumeButton : l10n.orgsPauseButton),
                               ),
                             ),
                           if (status == 'active' || status == 'paused') const SizedBox(width: 8),
@@ -412,7 +412,7 @@ class _OrganizationDetailScreenState extends State<OrganizationDetailScreen> {
                             child: OutlinedButton.icon(
                               onPressed: () => _run(_OrgActions.edit(context, org, admins: admins)),
                               icon: const Icon(Icons.edit_rounded, size: 18),
-                              label: const Text('Edit'),
+                              label: Text(l10n.commonEdit),
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -424,7 +424,7 @@ class _OrganizationDetailScreenState extends State<OrganizationDetailScreen> {
                                 if (deleted && mounted) Navigator.pop(context, true);
                               },
                               icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                              label: const Text('Delete'),
+                              label: Text(l10n.commonDelete),
                             ),
                           ),
                         ],
@@ -466,8 +466,8 @@ class _OrganizationDetailScreenState extends State<OrganizationDetailScreen> {
                             _row(l10n.orgCreated, _date(context, org['created_at'])),
                             _row(l10n.applicationsReference, (org['id']?.toString() ?? '').length >= 8 ? org['id'].toString().substring(org['id'].toString().length - 8).toUpperCase() : org['id']?.toString()),
                             if (status == 'rejected') _row(l10n.applicationsDeclineReasonLabel, org['rejection_reason']?.toString()),
-                            if (status == 'paused') _row('Paused until', _date(context, org['paused_until'])),
-                            if (status == 'paused' && (org['pause_reason']?.toString() ?? '').isNotEmpty) _row('Pause reason', org['pause_reason']?.toString()),
+                            if (status == 'paused') _row(l10n.orgsPausedUntilLabel, _date(context, org['paused_until'])),
+                            if (status == 'paused' && (org['pause_reason']?.toString() ?? '').isNotEmpty) _row(l10n.orgsPauseReasonLabel, org['pause_reason']?.toString()),
                           ],
                         ),
                       ),
@@ -516,16 +516,18 @@ class _OrgActions {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  static String _err(dynamic res) {
+  static String _err(BuildContext context, dynamic res) {
+    final fallback = AppLocalizations.of(context).commonRequestFailed;
     try {
       final b = jsonDecode(res.body);
-      return (b['detail'] ?? b['error'] ?? 'Request failed').toString();
+      return (b['detail'] ?? b['error'] ?? fallback).toString();
     } catch (_) {
-      return 'Request failed';
+      return fallback;
     }
   }
 
   static Future<bool> pauseOrResume(BuildContext context, Map org) async {
+    final l10n = AppLocalizations.of(context);
     final api = Provider.of<ApiService>(context, listen: false);
     final id = org['id'].toString();
     try {
@@ -533,10 +535,10 @@ class _OrgActions {
         final res = await api.post('/superadmin/organizations/$id/resume', {});
         if (!context.mounted) return false;
         if (res.statusCode == 200) {
-          _toast(context, 'Organisation resumed');
+          _toast(context, l10n.orgsResumedToast);
           return true;
         }
-        _toast(context, _err(res));
+        _toast(context, _err(context, res));
         return false;
       }
 
@@ -547,17 +549,17 @@ class _OrgActions {
         context: context,
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, setS) => AlertDialog(
-            title: const Text('Pause organisation'),
+            title: Text(l10n.orgsPauseTitle),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Admins, teachers and students will be blocked until the pause ends.'),
+                  Text(l10n.orgsPauseBody),
                   const SizedBox(height: 12),
                   RadioListTile<bool>(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('1 month'),
+                    title: Text(l10n.orgsPauseOneMonth),
                     value: true,
                     groupValue: days != null,
                     onChanged: (_) => setS(() {
@@ -567,7 +569,7 @@ class _OrgActions {
                   ),
                   RadioListTile<bool>(
                     contentPadding: EdgeInsets.zero,
-                    title: Text(until == null ? 'Pick an end date' : 'Until ${DateFormat.yMMMd().format(until!)}'),
+                    title: Text(until == null ? l10n.orgsPausePickDate : l10n.orgsPauseUntil(DateFormat.yMMMd(Localizations.localeOf(context).languageCode).format(until!))),
                     value: false,
                     groupValue: days != null,
                     onChanged: (_) async {
@@ -586,15 +588,15 @@ class _OrgActions {
                       }
                     },
                   ),
-                  TextField(controller: reason, decoration: const InputDecoration(labelText: 'Reason (optional)')),
+                  TextField(controller: reason, decoration: InputDecoration(labelText: l10n.orgsPauseReasonHint)),
                 ],
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.commonCancel)),
               TextButton(
                 onPressed: (days == null && until == null) ? null : () => Navigator.pop(ctx, true),
-                child: const Text('Pause'),
+                child: Text(l10n.orgsPauseButton),
               ),
             ],
           ),
@@ -611,12 +613,12 @@ class _OrgActions {
       final res = await api.post('/superadmin/organizations/$id/pause', body);
       if (!context.mounted) return false;
       if (res.statusCode == 200) {
-        _toast(context, 'Organisation paused');
+        _toast(context, l10n.orgsPausedToast);
         return true;
       }
-      _toast(context, _err(res));
+      _toast(context, _err(context, res));
     } catch (e) {
-      if (context.mounted) _toast(context, 'Network error');
+      if (context.mounted) _toast(context, AppLocalizations.of(context).commonNetworkError);
     }
     return false;
   }
@@ -639,6 +641,7 @@ class _OrgActions {
   }
 
   static Future<bool> delete(BuildContext context, Map org) async {
+    final l10n = AppLocalizations.of(context);
     final api = Provider.of<ApiService>(context, listen: false);
     final name = org['name']?.toString() ?? '';
     final ctrl = TextEditingController();
@@ -646,22 +649,22 @@ class _OrgActions {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
-          title: const Text('Delete organisation'),
+          title: Text(l10n.orgsDeleteTitle),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('This permanently deletes the organisation and ALL its data (students, teachers, classes, homework, results, chats…). This cannot be undone.'),
+              Text(l10n.orgsDeleteBody),
               const SizedBox(height: 12),
-              Text('Type "$name" to confirm:'),
+              Text(l10n.orgsDeleteConfirmPrompt(name)),
               TextField(controller: ctrl, onChanged: (_) => setS(() {})),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.commonCancel)),
             TextButton(
               onPressed: ctrl.text == name ? () => Navigator.pop(ctx, true) : null,
-              child: const Text('Delete', style: TextStyle(color: Colors.red)),
+              child: Text(l10n.commonDelete, style: const TextStyle(color: Colors.red)),
             ),
           ],
         ),
@@ -672,12 +675,12 @@ class _OrgActions {
       final res = await api.deleteWithBody('/superadmin/organizations/${org['id']}', {'confirm_name': ctrl.text});
       if (!context.mounted) return false;
       if (res.statusCode == 200) {
-        _toast(context, 'Organisation deleted');
+        _toast(context, l10n.orgsDeletedToast);
         return true;
       }
-      _toast(context, _err(res));
+      _toast(context, _err(context, res));
     } catch (e) {
-      if (context.mounted) _toast(context, 'Network error');
+      if (context.mounted) _toast(context, AppLocalizations.of(context).commonNetworkError);
     }
     return false;
   }

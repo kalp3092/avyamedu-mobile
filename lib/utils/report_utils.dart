@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../l10n/generated/app_localizations.dart';
 
 // Shared calculation helpers for the Performance Reports feature (student
 // and teacher/admin screens). Mirrors the client-side attendance math in
@@ -29,6 +30,30 @@ const List<DatePreset> kModalDatePresets = [
   DatePreset('month', 'Last Month'),
   DatePreset('3months', 'Last 3 Months'),
   DatePreset('custom', 'Custom Range'),
+];
+
+List<DatePreset> localizedDatePresets(AppLocalizations l10n) => [
+  DatePreset('week', l10n.reportPresetWeek),
+  DatePreset('month', l10n.reportPresetMonth),
+  DatePreset('3months', l10n.reportPreset3Months),
+  DatePreset('joining', l10n.reportPresetJoining),
+  DatePreset('custom', l10n.reportPresetCustom),
+];
+
+List<DatePreset> localizedModalDatePresets(AppLocalizations l10n) => [
+  DatePreset('week', l10n.reportPresetWeek),
+  DatePreset('month', l10n.reportPresetMonth),
+  DatePreset('3months', l10n.reportPreset3Months),
+  DatePreset('custom', l10n.reportPresetCustom),
+];
+
+const List<String> _monthNamesGu = [
+  'જાન્યુઆરી', 'ફેબ્રુઆરી', 'માર્ચ', 'એપ્રિલ', 'મે', 'જૂન',
+  'જુલાઈ', 'ઓગસ્ટ', 'સપ્ટેમ્બર', 'ઓક્ટોબર', 'નવેમ્બર', 'ડિસેમ્બર'
+];
+const List<String> _monthShortNamesGu = [
+  'જાન્યુ', 'ફેબ્રુ', 'માર્ચ', 'એપ્રિલ', 'મે', 'જૂન',
+  'જુલાઈ', 'ઓગસ્ટ', 'સપ્ટે', 'ઓક્ટો', 'નવે', 'ડિસે'
 ];
 
 String isoDate(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -126,7 +151,7 @@ class MonthBreakdown {
 }
 
 // Mirrors getMonthlyBreakdown.
-List<MonthBreakdown> getMonthlyBreakdown(Map<String, String> dateStatusMap, DateTime start, DateTime end) {
+List<MonthBreakdown> getMonthlyBreakdown(Map<String, String> dateStatusMap, DateTime start, DateTime end, {String langCode = 'en'}) {
   final s = _dateOnly(start);
   final e = _dateOnly(end);
   final months = <DateTime>[];
@@ -135,8 +160,9 @@ List<MonthBreakdown> getMonthlyBreakdown(Map<String, String> dateStatusMap, Date
     months.add(cur);
     cur = DateTime(cur.year, cur.month + 1, 1);
   }
+  final monthList = langCode == 'gu' ? _monthNamesGu : _monthNames;
   return months.map((m) {
-    final monthName = '${_monthNames[m.month - 1]} ${m.year}';
+    final monthName = '${monthList[m.month - 1]} ${m.year}';
     final firstDayOfMonth = DateTime(m.year, m.month, 1);
     final lastDayOfMonth = DateTime(m.year, m.month + 1, 0);
     final rangeStart = s.isAfter(firstDayOfMonth) ? s : firstDayOfMonth;
@@ -179,7 +205,7 @@ class CalendarCell {
 // Mirrors renderReportsCalendarGrid. Dart's DateTime.weekday is Mon=1..Sun=7;
 // %7 maps Sun->0..Sat->6 to match JS's getDay() so the padding lines the grid
 // up under the same Sun-first weekday header used on the website.
-List<CalendarCell> buildCalendarCells(Map<String, String> dateStatusMap, DateTime start, DateTime end) {
+List<CalendarCell> buildCalendarCells(Map<String, String> dateStatusMap, DateTime start, DateTime end, {String langCode = 'en'}) {
   final s = _dateOnly(start);
   final e = _dateOnly(end);
   final cells = <CalendarCell>[];
@@ -187,13 +213,14 @@ List<CalendarCell> buildCalendarCells(Map<String, String> dateStatusMap, DateTim
   for (var i = 0; i < firstWeekdayIndex; i++) {
     cells.add(const CalendarCell.padding());
   }
+  final monthShorts = langCode == 'gu' ? _monthShortNamesGu : _monthShortNames;
   var cur = s;
   while (!cur.isAfter(e)) {
     final key = isoDate(cur);
     final status = dateStatusMap[key] ?? 'norecord';
     cells.add(CalendarCell(
       dayNum: cur.day,
-      monthLabel: cur.day == 1 ? _monthShortNames[cur.month - 1] : null,
+      monthLabel: cur.day == 1 ? monthShorts[cur.month - 1] : null,
       status: status,
       dateStr: dmyDate(cur),
     ));
@@ -253,7 +280,7 @@ class ClassReport {
 }
 
 // Mirrors getAcademicsReportData.
-ClassReport computeClassReport(List<dynamic> students, List<dynamic> attendance, DateTime start, DateTime end, String standardName) {
+ClassReport computeClassReport(List<dynamic> students, List<dynamic> attendance, DateTime start, DateTime end, String standardName, {String langCode = 'en', String? classPrefix, String? notProvidedLabel}) {
   final s = _dateOnly(start);
   final e = _dateOnly(end);
   final schoolDaysCount = e.difference(s).inDays.abs() + 1;
@@ -279,17 +306,19 @@ ClassReport computeClassReport(List<dynamic> students, List<dynamic> attendance,
     final markedRate = (present + absent) > 0 ? roundToOneDecimal(present / (present + absent) * 100) : 0.0;
     final overallRate = markedRate;
     final phone = st['phone']?.toString();
+    final clsVal = '${st['grade'] ?? ''}-${st['section'] ?? ''}';
+    final clsLabel = classPrefix != null ? '$classPrefix $clsVal' : (langCode == 'gu' ? 'વર્ગ $clsVal' : 'Class $clsVal');
     return StudentReportRow(
       id: st['id']?.toString() ?? uid,
       userId: uid,
       name: st['full_name']?.toString() ?? '',
-      classLabel: 'Class ${st['grade'] ?? ''}-${st['section'] ?? ''}',
+      classLabel: clsLabel,
       markedRate: markedRate,
       overallRate: overallRate,
       present: present,
       absent: absent,
       noRecord: noRecord,
-      phone: (phone != null && phone.isNotEmpty) ? phone : 'Not provided',
+      phone: (phone != null && phone.isNotEmpty) ? phone : (notProvidedLabel ?? (langCode == 'gu' ? 'પ્રદાન કરેલ નથી' : 'Not provided')),
       dateStatusMap: statusByDate,
     );
   }).toList();
@@ -402,25 +431,30 @@ double averagePercentage(List<IndividualTestRow> rows) {
 // PDF/CSV file export — these just build the text/table content).
 // ---------------------------------------------------------------------------
 
-String buildClassReportCsv(ClassReport r, DateTime start, DateTime end, String className, {TestResultsSummary? testResults, String subjectLabel = ''}) {
+String buildClassReportCsv(ClassReport r, DateTime start, DateTime end, String className, {TestResultsSummary? testResults, String subjectLabel = '', String langCode = 'en'}) {
+  final isGu = langCode == 'gu';
   final b = StringBuffer();
-  b.writeln('Attendance Report for $className${subjectLabel.isNotEmpty ? ' — $subjectLabel' : ''}');
-  b.writeln('Period: ${isoDate(start)} to ${isoDate(end)}');
-  b.writeln('Total Students: ${r.totalStudents}');
-  b.writeln('School Days: ${r.schoolDays}');
-  b.writeln('Overall Class Attendance Rate: ${r.overallRate}%');
+  b.writeln(isGu
+      ? '$className માટે હાજરી અહેવાલ${subjectLabel.isNotEmpty ? ' — $subjectLabel' : ''}'
+      : 'Attendance Report for $className${subjectLabel.isNotEmpty ? ' — $subjectLabel' : ''}');
+  b.writeln(isGu ? 'સમયગાળો: ${isoDate(start)} થી ${isoDate(end)}' : 'Period: ${isoDate(start)} to ${isoDate(end)}');
+  b.writeln(isGu ? 'કુલ વિદ્યાર્થીઓ: ${r.totalStudents}' : 'Total Students: ${r.totalStudents}');
+  b.writeln(isGu ? 'શાળાના દિવસો: ${r.schoolDays}' : 'School Days: ${r.schoolDays}');
+  b.writeln(isGu ? 'કુલ વર્ગ હાજરી દર: ${r.overallRate}%' : 'Overall Class Attendance Rate: ${r.overallRate}%');
   b.writeln('');
-  b.writeln('Student Name,Role,Present Days,Absent Days,Attendance Rate');
+  b.writeln(isGu ? 'વિદ્યાર્થીનું નામ,વર્ગ,હાજર દિવસો,ગેરહાજર દિવસો,હાજરી દર' : 'Student Name,Role,Present Days,Absent Days,Attendance Rate');
   for (final s in r.students) {
     b.writeln('"${s.name}","${s.classLabel}",${s.present},${s.absent},${s.markedRate}%');
   }
   if (testResults != null) {
     b.writeln('');
-    b.writeln('Test Results${subjectLabel.isNotEmpty ? ' — $subjectLabel' : ''}');
-    b.writeln('Tests Recorded: ${testResults.totalTests}');
-    b.writeln('Class Average Score: ${testResults.classAverage}%');
+    b.writeln(isGu
+        ? 'કસોટી પરિણામો${subjectLabel.isNotEmpty ? ' — $subjectLabel' : ''}'
+        : 'Test Results${subjectLabel.isNotEmpty ? ' — $subjectLabel' : ''}');
+    b.writeln(isGu ? 'નોંધાયેલ કસોટીઓ: ${testResults.totalTests}' : 'Tests Recorded: ${testResults.totalTests}');
+    b.writeln(isGu ? 'વર્ગ સરેરાશ ગુણ: ${testResults.classAverage}%' : 'Class Average Score: ${testResults.classAverage}%');
     b.writeln('');
-    b.writeln('Student Name,Tests Taken,Average Score');
+    b.writeln(isGu ? 'વિદ્યાર્થીનું નામ,લેવાયેલી કસોટીઓ,સરેરાશ ગુણ' : 'Student Name,Tests Taken,Average Score');
     for (final s in testResults.students) {
       b.writeln('"${s.name}",${s.testCount},${s.averagePercentage}%');
     }
@@ -436,41 +470,54 @@ String buildIndividualReportCsv({
   required DateTime end,
   required List<MonthBreakdown> breakdown,
   List<IndividualTestRow>? testRows,
+  String langCode = 'en',
 }) {
+  final isGu = langCode == 'gu';
   final b = StringBuffer();
-  b.writeln('Individual Attendance Report for $name');
-  b.writeln('Contact: $phone');
-  b.writeln('Period: ${isoDate(start)} to ${isoDate(end)}');
-  b.writeln('Total Days: ${stats.schoolDays}');
-  b.writeln('Present Days: ${stats.present}');
-  b.writeln('Absent Days: ${stats.absent}');
-  b.writeln('Attendance Rate: ${stats.rate}%');
+  b.writeln(isGu ? '$name માટે વ્યક્તિગત હાજરી અહેવાલ' : 'Individual Attendance Report for $name');
+  b.writeln(isGu ? 'સંપર્ક: $phone' : 'Contact: $phone');
+  b.writeln(isGu ? 'સમયગાળો: ${isoDate(start)} થી ${isoDate(end)}' : 'Period: ${isoDate(start)} to ${isoDate(end)}');
+  b.writeln(isGu ? 'કુલ દિવસો: ${stats.schoolDays}' : 'Total Days: ${stats.schoolDays}');
+  b.writeln(isGu ? 'હાજર દિવસો: ${stats.present}' : 'Present Days: ${stats.present}');
+  b.writeln(isGu ? 'ગેરહાજર દિવસો: ${stats.absent}' : 'Absent Days: ${stats.absent}');
+  b.writeln(isGu ? 'હાજરી દર: ${stats.rate}%' : 'Attendance Rate: ${stats.rate}%');
   b.writeln('');
-  b.writeln('Monthly Breakdown');
-  b.writeln('Month,Total Days,Present,Absent,Rate');
+  b.writeln(isGu ? 'માસિક વિભાજન' : 'Monthly Breakdown');
+  b.writeln(isGu ? 'મહિનો,કુલ દિવસો,હાજર,ગેરહાજર,દર' : 'Month,Total Days,Present,Absent,Rate');
   for (final m in breakdown) {
     b.writeln('"${m.monthName}",${m.totalDays},${m.present},${m.absent},${m.rate}%');
   }
   b.writeln('');
-  b.writeln('Daily Attendance Records');
-  b.writeln('Date,Status');
+  b.writeln(isGu ? 'દૈનિક હાજરી રેકોર્ડ' : 'Daily Attendance Records');
+  b.writeln(isGu ? 'તારીખ,સ્થિતિ' : 'Date,Status');
   var cur = _dateOnly(start);
   final e = _dateOnly(end);
   while (!cur.isAfter(e)) {
     final key = isoDate(cur);
-    final status = stats.dateStatusMap[key] ?? 'norecord';
+    final rawStatus = stats.dateStatusMap[key] ?? 'norecord';
+    final status = isGu
+        ? (rawStatus == 'present'
+            ? 'હાજર'
+            : rawStatus == 'absent'
+                ? 'ગેરહાજર'
+                : 'નોંધ નથી')
+        : rawStatus;
     b.writeln('"$key","$status"');
     cur = cur.add(const Duration(days: 1));
   }
   if (testRows != null) {
     b.writeln('');
-    b.writeln('Test Results');
+    b.writeln(isGu ? 'કસોટી પરિણામો' : 'Test Results');
     if (testRows.isEmpty) {
-      b.writeln('No test results recorded for this student in this subject/period.');
+      b.writeln(isGu
+          ? 'આ વિષય/સમયગાળામાં આ વિદ્યાર્થી માટે કોઈ કસોટી પરિણામ નોંધાયેલ નથી.'
+          : 'No test results recorded for this student in this subject/period.');
     } else {
-      b.writeln('Average Score: ${averagePercentage(testRows)}%');
+      b.writeln(isGu ? 'સરેરાશ ગુણ: ${averagePercentage(testRows)}%' : 'Average Score: ${averagePercentage(testRows)}%');
       b.writeln('');
-      b.writeln('Test Title,Subject,Type,Marks Obtained,Total Marks,Percentage,Grade,Date');
+      b.writeln(isGu
+          ? 'કસોટીનું નામ,વિષય,પ્રકાર,મેળવેલ ગુણ,કુલ ગુણ,ટકાવારી,ગ્રેડ,તારીખ'
+          : 'Test Title,Subject,Type,Marks Obtained,Total Marks,Percentage,Grade,Date');
       for (final t in testRows) {
         b.writeln('"${t.testTitle}","${t.subject}","${t.testType}",${t.marksObtained},${t.totalMarks},${t.percentage}%,"${t.gradeLetter}","${t.testDate}"');
       }
@@ -484,26 +531,33 @@ String buildTextReport({
   required String subtitle,
   required ReportStats stats,
   required List<MonthBreakdown> breakdown,
+  String langCode = 'en',
 }) {
+  final isGu = langCode == 'gu';
   final b = StringBuffer();
   b.writeln(title);
   b.writeln(subtitle);
   b.writeln('-' * 36);
-  b.writeln('Total Days: ${stats.schoolDays}');
-  b.writeln('Present Days: ${stats.present}');
-  b.writeln('Absent Days: ${stats.absent}');
-  b.writeln('Attendance Rate: ${stats.rate}%');
+  b.writeln(isGu ? 'કુલ દિવસો: ${stats.schoolDays}' : 'Total Days: ${stats.schoolDays}');
+  b.writeln(isGu ? 'હાજર દિવસો: ${stats.present}' : 'Present Days: ${stats.present}');
+  b.writeln(isGu ? 'ગેરહાજર દિવસો: ${stats.absent}' : 'Absent Days: ${stats.absent}');
+  b.writeln(isGu ? 'હાજરી દર: ${stats.rate}%' : 'Attendance Rate: ${stats.rate}%');
   b.writeln('');
-  b.writeln('Monthly Breakdown:');
+  b.writeln(isGu ? 'માસિક વિભાજન:' : 'Monthly Breakdown:');
   for (final m in breakdown) {
-    b.writeln('  ${m.monthName}: ${m.present}/${m.totalDays} present (${m.rate}%)');
+    b.writeln(isGu
+        ? '  ${m.monthName}: ${m.present}/${m.totalDays} હાજર (${m.rate}%)'
+        : '  ${m.monthName}: ${m.present}/${m.totalDays} present (${m.rate}%)');
   }
   return b.toString();
 }
 
-Future<void> copyReportToClipboard(BuildContext context, String content, {String message = 'Report copied — paste into a spreadsheet or notes app.'}) async {
+Future<void> copyReportToClipboard(BuildContext context, String content, {String? message}) async {
+  final effectiveMessage = message ??
+      Localizations.of<AppLocalizations>(context, AppLocalizations)?.reportCopiedClipboard ??
+      'Report copied — paste into a spreadsheet or notes app.';
   await Clipboard.setData(ClipboardData(text: content));
   if (context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(effectiveMessage)));
   }
 }

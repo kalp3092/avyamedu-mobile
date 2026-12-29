@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import '../constants.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../models/user.dart';
 import '../services/cache_service.dart';
 
@@ -285,7 +286,7 @@ class _LaunchLogoOverlayState extends State<LaunchLogoOverlay> with TickerProvid
                                         ),
                                         const SizedBox(height: 5),
                                         Text(
-                                          'Powered by Avyam Edu',
+                                          Localizations.of<AppLocalizations>(context, AppLocalizations)?.launchPoweredBy ?? 'Powered by Avyam Edu',
                                           style: GoogleFonts.inter(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w600,

@@ -215,4 +215,131 @@ void main() {
       auth.dispose();
     }, () => mockClient);
   });
+
+  test('R1: updateCredentials updates tokens, _user, user_profile, saved_accounts, and linkedProfiles on 200', () async {
+    final initialUser = makeUserJson(id: 'u1', orgName: 'School A', role: 'student');
+    SharedPreferences.setMockInitialValues({
+      'access_token': 'old_acc',
+      'refresh_token': 'old_ref',
+      'user_profile': jsonEncode(initialUser),
+      'saved_accounts': jsonEncode([
+        {'access': 'old_acc', 'refresh': 'old_ref', 'user': initialUser},
+      ]),
+    });
+
+    bool linkedProfilesCalled = false;
+    Map<String, dynamic>? sentBody;
+
+    final mockClient = MockClient((req) async {
+      if (req.url.path.endsWith('/auth/me/credentials') && req.method == 'PUT') {
+        sentBody = jsonDecode(req.body) as Map<String, dynamic>;
+        final updated = {
+          ...initialUser,
+          'first_name': 'Updated',
+          'last_name': 'Student',
+          'full_name': 'Updated Student',
+          'email': 'new@school.test',
+          'phone': '9876543210',
+        };
+        return http.Response(
+          jsonEncode({
+            'detail': 'Credentials updated successfully.',
+            'user': updated,
+            'access': 'new_acc',
+            'refresh': 'new_ref',
+          }),
+          200,
+        );
+      }
+      if (req.url.path.endsWith('/auth/linked-profiles')) {
+        linkedProfilesCalled = true;
+        return http.Response(jsonEncode({'profiles': [{'id': 'u2', 'role': 'student'}]}), 200);
+      }
+      if (req.url.path.endsWith('/auth/me')) {
+        return http.Response(jsonEncode({'user': initialUser}), 200);
+      }
+      return http.Response('{}', 200);
+    });
+
+    await http.runWithClient(() async {
+      final api = ApiService();
+      final auth = AuthProvider(api);
+      await auth.loadSession();
+
+      final err = await auth.updateCredentials(
+        firstName: 'Updated',
+        lastName: 'Student',
+        email: 'NEW@SCHOOL.TEST',
+        phone: '9876543210',
+        currentPassword: 'oldpassword',
+        newPassword: 'newpassword123',
+      );
+
+      expect(err, isNull);
+      expect(sentBody?['email'], 'new@school.test');
+      expect(sentBody?['phone'], '9876543210');
+      expect(sentBody?['current_password'], 'oldpassword');
+      expect(sentBody?['new_password'], 'newpassword123');
+      expect(api.token, 'new_acc');
+      expect(api.refreshToken, 'new_ref');
+      expect(auth.user?.email, 'new@school.test');
+      expect(auth.user?.phone, '9876543210');
+
+      final prefs = await SharedPreferences.getInstance();
+      final stored = jsonDecode(prefs.getString('user_profile')!) as Map<String, dynamic>;
+      expect(stored['email'], 'new@school.test');
+      final saved = (jsonDecode(prefs.getString('saved_accounts')!) as List).first as Map<String, dynamic>;
+      expect(saved['access'], 'new_acc');
+      expect(saved['user']['email'], 'new@school.test');
+
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(linkedProfilesCalled, isTrue);
+
+      auth.dispose();
+    }, () => mockClient);
+  });
+
+  test('R1: updateCredentials returns server error message on 400 and 409 without mutating session', () async {
+    final initialUser = makeUserJson(id: 'u1', orgName: 'School A', role: 'student');
+    SharedPreferences.setMockInitialValues({
+      'access_token': 'acc_1',
+      'refresh_token': 'ref_1',
+      'user_profile': jsonEncode(initialUser),
+    });
+
+    int statusToReturn = 400;
+    final mockClient = MockClient((req) async {
+      if (req.url.path.endsWith('/auth/me/credentials') && req.method == 'PUT') {
+        if (statusToReturn == 400) {
+          return http.Response(jsonEncode({'detail': 'Incorrect current password.'}), 400);
+        }
+        return http.Response(jsonEncode({'detail': 'An account with this email already exists.'}), 409);
+      }
+      if (req.url.path.endsWith('/auth/linked-profiles')) {
+        return http.Response(jsonEncode({'profiles': []}), 200);
+      }
+      if (req.url.path.endsWith('/auth/me')) {
+        return http.Response(jsonEncode({'user': initialUser}), 200);
+      }
+      return http.Response('{}', 200);
+    });
+
+    await http.runWithClient(() async {
+      final api = ApiService();
+      final auth = AuthProvider(api);
+      await auth.loadSession();
+
+      final err400 = await auth.updateCredentials(email: 'a@b.com', currentPassword: 'wrong');
+      expect(err400, 'Incorrect current password.');
+      expect(auth.user?.email, 'u1@school.test');
+      expect(api.token, 'acc_1');
+
+      statusToReturn = 409;
+      final err409 = await auth.updateCredentials(email: 'dup@b.com', currentPassword: 'right');
+      expect(err409, 'An account with this email already exists.');
+      expect(auth.user?.email, 'u1@school.test');
+
+      auth.dispose();
+    }, () => mockClient);
+  });
 }

@@ -3,20 +3,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../constants.dart';
+import '../l10n/generated/app_localizations.dart';
 
 // Donut/ring chart with interactive touch & hold inspection.
 class DonutChart extends StatefulWidget {
   final double percentage;
   final double size;
   final bool showLabel;
-  final String label;
+  final String? label;
 
   const DonutChart({
     Key? key,
     required this.percentage,
     this.size = 140,
     this.showLabel = true,
-    this.label = 'Attendance',
+    this.label,
   }) : super(key: key);
 
   @override
@@ -45,6 +46,8 @@ class _DonutChartState extends State<DonutChart> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    final effectiveLabel = widget.label ?? l10n?.studentDashAttendanceLabel ?? 'Attendance';
     final pct = widget.percentage.clamp(0.0, 100.0);
     return GestureDetector(
       onLongPressStart: (_) => _onHoldStart(),
@@ -83,7 +86,7 @@ class _DonutChartState extends State<DonutChart> {
                       ),
                     ),
                     Text(
-                      widget.label.toUpperCase(),
+                      effectiveLabel.toUpperCase(),
                       style: GoogleFonts.inter(
                         textStyle: TextStyle(
                           fontSize: widget.size * 0.075,

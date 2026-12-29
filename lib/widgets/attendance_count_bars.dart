@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../constants.dart';
+import '../l10n/generated/app_localizations.dart';
 
 // Two-bar chart showing present vs absent counts — mirrors AttendanceCountBars.jsx.
 class AttendanceCountBars extends StatelessWidget {
@@ -17,6 +18,7 @@ class AttendanceCountBars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final total = (present + absent).clamp(1, 99999);
     final presentFrac = present / total;
     final absentFrac = absent / total;
@@ -31,9 +33,9 @@ class AttendanceCountBars extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                _Bar(label: 'Present', value: present, fraction: presentFrac * barMaxH, color: AppConstants.emerald, labelBg: const Color(0xFFD1FAE5), labelFg: const Color(0xFF065F46)),
+                _Bar(label: l10n?.teacherReportsPresentWord ?? 'Present', value: present, fraction: presentFrac * barMaxH, color: AppConstants.emerald, labelBg: const Color(0xFFD1FAE5), labelFg: const Color(0xFF065F46)),
                 const SizedBox(width: 16),
-                _Bar(label: 'Absent', value: absent, fraction: absentFrac * barMaxH, color: AppConstants.error, labelBg: const Color(0xFFFFE4E6), labelFg: const Color(0xFF9F1239)),
+                _Bar(label: l10n?.teacherReportsAbsentWord ?? 'Absent', value: absent, fraction: absentFrac * barMaxH, color: AppConstants.error, labelBg: const Color(0xFFFFE4E6), labelFg: const Color(0xFF9F1239)),
               ],
             ),
           ),

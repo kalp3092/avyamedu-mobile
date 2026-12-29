@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:in_app_update/in_app_update.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../constants.dart';
+import '../l10n/generated/app_localizations.dart';
 import 'api_service.dart';
 
 class AppUpdateService {
@@ -111,6 +112,8 @@ class AppUpdateService {
     String? latestVersion,
     required Future<void> Function() onUpdate,
   }) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    final versionSuffix = latestVersion != null ? ' (v$latestVersion)' : '';
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -130,7 +133,7 @@ class AppUpdateService {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Update Available',
+                l10n?.appUpdateAvailableTitle ?? 'Update Available',
                 style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 17, color: AppConstants.onSurface),
               ),
             ),
@@ -141,12 +144,14 @@ class AppUpdateService {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'A new update of Avyam Edu is available on the Google Play Store.${latestVersion != null ? ' (v$latestVersion)' : ''}',
+              l10n?.appUpdateBody(versionSuffix) ??
+                  'A new update of Avyam Edu is available on the Google Play Store.$versionSuffix',
               style: GoogleFonts.inter(fontSize: 13.5, height: 1.45, color: AppConstants.onSurface),
             ),
             const SizedBox(height: 8),
             Text(
-              'Please update to get the latest features, performance improvements, and bug fixes.',
+              l10n?.appUpdateSubtitle ??
+                  'Please update to get the latest features, performance improvements, and bug fixes.',
               style: GoogleFonts.inter(fontSize: 12, color: AppConstants.onSurfaceVariant),
             ),
           ],
@@ -155,7 +160,7 @@ class AppUpdateService {
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: Text(
-              'Later',
+              l10n?.appUpdateLater ?? 'Later',
               style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: AppConstants.onSurfaceVariant),
             ),
           ),
@@ -171,7 +176,7 @@ class AppUpdateService {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
             child: Text(
-              'Update',
+              l10n?.appUpdateNow ?? 'Update',
               style: GoogleFonts.inter(fontWeight: FontWeight.bold),
             ),
           ),

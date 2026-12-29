@@ -1,12 +1,9 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../constants.dart';
 import '../../services/api_service.dart';
@@ -214,6 +211,25 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
     if (mounted) setState(() => _loading = false);
   }
 
+  void _openClassAssignments(Map cls) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => _ClassAssignmentsSheet(
+        cls: cls,
+        teachersList: _teachers,
+        availableSubjects: _availableSubjects,
+        onAddCustomSubject: (s) => setState(() => _customSubjects.add(s)),
+        onSaved: () async {
+          final l10n = AppLocalizations.of(context);
+          _showMessage(l10n.adminUsersAssignmentsSaved);
+          await Future.wait([_loadClasses(), _loadStudents(), _loadTeachers()]);
+        },
+      ),
+    );
+  }
+
   Future<void> _loadStudents() async {
     setState(() => _loading = true);
     final api = Provider.of<ApiService>(context, listen: false);
@@ -273,7 +289,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Target Class for Import',
+                      l10n.adminUsersImportTargetTitle,
                       style: GoogleFonts.inter(textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                     ),
                   ),
@@ -285,7 +301,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'All students in the spreadsheet will be added to this class, regardless of what class is written in the file.',
+                      l10n.adminUsersImportTargetSubtitle,
                       style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 12, color: AppConstants.onSurfaceVariant, height: 1.35)),
                     ),
                     const SizedBox(height: 16),
@@ -293,7 +309,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                       children: [
                         Expanded(
                           child: ChoiceChip(
-                            label: const Center(child: Text('Existing Class', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                            label: Center(child: Text(l10n.adminUsersExistingClass, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
                             selected: !isNewClass,
                             onSelected: _classes.isEmpty ? null : (selected) {
                               if (selected) setDialogState(() => isNewClass = false);
@@ -303,7 +319,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: ChoiceChip(
-                            label: const Center(child: Text('+ Create New', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                            label: Center(child: Text(l10n.adminUsersCreateNew, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
                             selected: isNewClass,
                             onSelected: (selected) {
                               if (selected) setDialogState(() => isNewClass = true);
@@ -317,7 +333,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                       DropdownButtonFormField<String>(
                         value: selectedClass,
                         decoration: InputDecoration(
-                          labelText: 'Select Class',
+                          labelText: l10n.adminUsersSelectClass,
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppConstants.radiusMd)),
                           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         ),
@@ -326,7 +342,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                           final count = (cls['student_count'] as int?) ?? 0;
                           return DropdownMenuItem<String>(
                             value: key,
-                            child: Text('Class $key ($count students)', style: const TextStyle(fontSize: 13)),
+                            child: Text(l10n.adminUsersClassStudentsCount(key, count), style: const TextStyle(fontSize: 13)),
                           );
                         }).toList(),
                         onChanged: (val) {
@@ -340,8 +356,8 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                             child: TextField(
                               controller: gradeCtrl,
                               decoration: InputDecoration(
-                                labelText: 'Grade / Std *',
-                                hintText: 'e.g. 10',
+                                labelText: l10n.adminUsersGradeHint,
+                                hintText: '10',
                                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppConstants.radiusMd)),
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                               ),
@@ -353,8 +369,8 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                               controller: sectionCtrl,
                               textCapitalization: TextCapitalization.characters,
                               decoration: InputDecoration(
-                                labelText: 'Section *',
-                                hintText: 'e.g. A',
+                                labelText: l10n.adminUsersSectionHint,
+                                hintText: 'A',
                                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppConstants.radiusMd)),
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                               ),
@@ -388,7 +404,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                     Navigator.pop(ctx, {'grade': grade, 'section': section});
                   },
                   icon: const Icon(Icons.file_upload_outlined, size: 16),
-                  label: const Text('Choose File'),
+                  label: Text(l10n.adminUsersChooseFile),
                 ),
               ],
             );
@@ -471,7 +487,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
       final raw = e.toString().replaceFirst('Exception: ', '').trim();
       final msg = raw.isEmpty ? l10n.adminUsersImportFailed : raw;
       if (imported > 0) {
-        errors.add({'row': imported + failed + 1, 'name': 'Batch error', 'message': msg});
+        errors.add({'row': imported + failed + 1, 'name': l10n.adminImportBatchError, 'message': msg});
         await _showImportResult(imported, failed, errors);
       } else {
         _showMessage(msg, error: true);
@@ -902,41 +918,108 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
         final classKey = '${cls['grade']}-${cls['section']}';
         final studentCount = (cls['student_count'] as int?) ?? 0;
         final teacherCount = (cls['teacher_count'] as int?) ?? 0;
+        final subjectCount = (cls['subject_count'] as int?) ?? 0;
+        final assignments = (cls['assignments'] as List?) ?? [];
         return Container(
           margin: const EdgeInsets.only(bottom: 8),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(color: AppConstants.surfaceContainerLowest, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppConstants.outlineVariant.withOpacity(0.25))),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: AppConstants.primary.withOpacity(0.08), borderRadius: BorderRadius.circular(12)),
-                child: Text(classKey, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppConstants.primary))),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(l10n.studyMaterialClassLabel(classKey), style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppConstants.onSurface))),
-                    const SizedBox(height: 4),
-                    Row(
+              Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: AppConstants.primary.withOpacity(0.08), borderRadius: BorderRadius.circular(12)),
+                    child: Text(classKey, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppConstants.primary))),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.groups_rounded, size: 13, color: AppConstants.onSurfaceVariant),
-                        const SizedBox(width: 3),
-                        Text(l10n.adminUsersStudentsCountSuffix(studentCount), style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppConstants.onSurfaceVariant))),
-                        const SizedBox(width: 10),
-                        const Icon(Icons.badge_rounded, size: 13, color: AppConstants.onSurfaceVariant),
-                        const SizedBox(width: 3),
-                        Text(l10n.adminUsersTeachersCountSuffix(teacherCount), style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppConstants.onSurfaceVariant))),
+                        Text(l10n.studyMaterialClassLabel(classKey), style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppConstants.onSurface))),
+                        const SizedBox(height: 4),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 4,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.groups_rounded, size: 13, color: AppConstants.onSurfaceVariant),
+                                const SizedBox(width: 3),
+                                Text(l10n.adminUsersStudentsCountSuffix(studentCount), style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppConstants.onSurfaceVariant))),
+                              ],
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.badge_rounded, size: 13, color: AppConstants.onSurfaceVariant),
+                                const SizedBox(width: 3),
+                                Text(l10n.adminUsersTeachersCountSuffix(teacherCount), style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppConstants.onSurfaceVariant))),
+                              ],
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.menu_book_rounded, size: 13, color: AppConstants.onSurfaceVariant),
+                                const SizedBox(width: 3),
+                                Text(l10n.adminUsersSubjectsCountSuffix(subjectCount), style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppConstants.onSurfaceVariant))),
+                              ],
+                            ),
+                          ],
+                        ),
                       ],
                     ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.menu_book_outlined, size: 18, color: AppConstants.primary),
+                    tooltip: l10n.adminUsersAssignSubjectsTeachers,
+                    onPressed: () => _openClassAssignments(cls),
+                  ),
+                  IconButton(icon: const Icon(Icons.delete_outline, size: 18, color: AppConstants.error), onPressed: () => _deleteClass(cls)),
+                ],
+              ),
+              if (assignments.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    ...assignments.take(4).map((a) {
+                      final sub = a['subject']?.toString() ?? '';
+                      final tName = a['teacher_name']?.toString() ?? '';
+                      return Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: AppConstants.surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          tName.isNotEmpty ? '$sub • $tName' : sub,
+                          style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppConstants.onSurfaceVariant)),
+                        ),
+                      );
+                    }),
+                    if (assignments.length > 4)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: AppConstants.surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          '+${assignments.length - 4}',
+                          style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppConstants.onSurfaceVariant)),
+                        ),
+                      ),
                   ],
                 ),
-              ),
-              IconButton(icon: const Icon(Icons.delete_outline, size: 18, color: AppConstants.error), onPressed: () => _deleteClass(cls)),
+              ],
             ],
           ),
         );
@@ -1314,7 +1397,7 @@ class _StudentFormSheetState extends State<_StudentFormSheet> {
                       value: _classValue,
                       isExpanded: true,
                       items: [
-                        ..._classChoices.map((c) => DropdownMenuItem(value: c, child: Text('Std $c', overflow: TextOverflow.ellipsis, maxLines: 1))),
+                        ..._classChoices.map((c) => DropdownMenuItem(value: c, child: Text(l10n.adminUsersStdPrefix(c), overflow: TextOverflow.ellipsis, maxLines: 1))),
                         DropdownMenuItem(
                           value: _addNewClassValue,
                           child: Row(
@@ -1338,12 +1421,12 @@ class _StudentFormSheetState extends State<_StudentFormSheet> {
                           _loadClassAssignments();
                         }
                       },
-                      decoration: const InputDecoration(
-                        label: Text.rich(TextSpan(text: 'Std / Class', children: [
+                      decoration: InputDecoration(
+                        label: Text.rich(TextSpan(text: l10n.adminUsersStdClassLabel, children: const [
                           TextSpan(text: ' *', style: TextStyle(color: AppConstants.error)),
                         ])),
                         isDense: true,
-                        contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -1554,12 +1637,13 @@ class _TeacherFormSheetState extends State<_TeacherFormSheet> {
 
   Future<void> _promptAddSubject() async {
     _newSubject.clear();
+    final l10n = AppLocalizations.of(context);
     final res = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
-          'Add Subject',
+          l10n.adminUsersAddSubjectTitle,
           style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 16),
         ),
         content: Column(
@@ -1567,7 +1651,7 @@ class _TeacherFormSheetState extends State<_TeacherFormSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Enter the name of the subject to assign to this teacher:',
+              l10n.adminUsersAddSubjectPrompt,
               style: GoogleFonts.inter(fontSize: 12.5, color: AppConstants.onSurfaceVariant),
             ),
             const SizedBox(height: 12),
@@ -1576,8 +1660,8 @@ class _TeacherFormSheetState extends State<_TeacherFormSheet> {
               autofocus: true,
               textCapitalization: TextCapitalization.words,
               decoration: InputDecoration(
-                labelText: 'Subject Name',
-                hintText: 'e.g., Mathematics, Sanskrit, French',
+                labelText: l10n.adminUsersSubjectNameLabel,
+                hintText: l10n.adminUsersSubjectNameLabel,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               ),
               onSubmitted: (v) => Navigator.pop(ctx, v),
@@ -1585,7 +1669,7 @@ class _TeacherFormSheetState extends State<_TeacherFormSheet> {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.commonCancel)),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, _newSubject.text),
             style: ElevatedButton.styleFrom(
@@ -1593,7 +1677,7 @@ class _TeacherFormSheetState extends State<_TeacherFormSheet> {
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
-            child: const Text('Add & Assign'),
+            child: Text(l10n.adminUsersAddAndAssign),
           ),
         ],
       ),
@@ -1752,7 +1836,7 @@ class _TeacherFormSheetState extends State<_TeacherFormSheet> {
                               const Icon(Icons.add_circle_outline_rounded, size: 14, color: AppConstants.primary),
                               const SizedBox(width: 4),
                               Text(
-                                '+ Add Subject',
+                                l10n.adminUsersAddSubjectChip,
                                 style: GoogleFonts.inter(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
@@ -1764,6 +1848,7 @@ class _TeacherFormSheetState extends State<_TeacherFormSheet> {
                         ),
                       ),
                       onAddPressed: _promptAddSubject,
+                      addButtonLabel: l10n.adminUsersAddSubjectTitle,
                     ),
                     _pickerSection(
                       label: l10n.adminUsersLecturingClasses,
@@ -1809,6 +1894,7 @@ class _TeacherFormSheetState extends State<_TeacherFormSheet> {
     String emptyHint = '',
     Widget? action,
     VoidCallback? onAddPressed,
+    String? addButtonLabel,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -1863,7 +1949,7 @@ class _TeacherFormSheetState extends State<_TeacherFormSheet> {
                           const Icon(Icons.add_rounded, size: 13, color: AppConstants.primary),
                           const SizedBox(width: 3),
                           Text(
-                            'Add Subject',
+                            addButtonLabel ?? '',
                             style: GoogleFonts.inter(
                               textStyle: const TextStyle(
                                 fontSize: 10.5,
@@ -1950,6 +2036,308 @@ class _TeacherFormSheetState extends State<_TeacherFormSheet> {
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         ),
+      ),
+    );
+  }
+}
+
+class _ClassAssignmentsSheet extends StatefulWidget {
+  final Map cls;
+  final List<dynamic> teachersList;
+  final List<String> availableSubjects;
+  final ValueChanged<String> onAddCustomSubject;
+  final Future<void> Function() onSaved;
+
+  const _ClassAssignmentsSheet({
+    required this.cls,
+    required this.teachersList,
+    required this.availableSubjects,
+    required this.onAddCustomSubject,
+    required this.onSaved,
+  });
+
+  @override
+  State<_ClassAssignmentsSheet> createState() => _ClassAssignmentsSheetState();
+}
+
+class _ClassAssignmentsSheetState extends State<_ClassAssignmentsSheet> {
+  late final List<String> _selectedSubjects;
+  late final Map<String, String> _subjectTeachers;
+  final List<String> _localCustomSubjects = [];
+  final _customSubjectCtrl = TextEditingController();
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedSubjects = [];
+    _subjectTeachers = {};
+    final existing = (widget.cls['assignments'] as List?) ?? [];
+    for (final a in existing) {
+      final sub = a['subject']?.toString().trim() ?? '';
+      if (sub.isEmpty) continue;
+      if (!_selectedSubjects.contains(sub)) _selectedSubjects.add(sub);
+      final tid = a['teacher_id']?.toString().trim() ?? '';
+      if (tid.isNotEmpty) _subjectTeachers[sub] = tid;
+    }
+  }
+
+  @override
+  void dispose() {
+    _customSubjectCtrl.dispose();
+    super.dispose();
+  }
+
+  List<String> get _allSubjects {
+    final set = <String>{...widget.availableSubjects, ..._localCustomSubjects, ..._selectedSubjects};
+    return set.toList()..sort();
+  }
+
+  void _toggleSubject(String sub) {
+    setState(() {
+      if (_selectedSubjects.contains(sub)) {
+        _selectedSubjects.remove(sub);
+        _subjectTeachers.remove(sub);
+      } else {
+        _selectedSubjects.add(sub);
+      }
+    });
+  }
+
+  void _addCustomSubject() {
+    final trimmed = _customSubjectCtrl.text.trim();
+    if (trimmed.isEmpty) return;
+    setState(() {
+      if (!_allSubjects.contains(trimmed)) {
+        _localCustomSubjects.add(trimmed);
+        widget.onAddCustomSubject(trimmed);
+      }
+      if (!_selectedSubjects.contains(trimmed)) {
+        _selectedSubjects.add(trimmed);
+      }
+      _customSubjectCtrl.clear();
+    });
+  }
+
+  Future<void> _save() async {
+    final l10n = AppLocalizations.of(context);
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final api = Provider.of<ApiService>(context, listen: false);
+    try {
+      final payload = {
+        'assignments': _selectedSubjects.map((sub) => {
+          'subject': sub,
+          'teacher_id': (_subjectTeachers[sub]?.isNotEmpty ?? false) ? _subjectTeachers[sub] : null,
+        }).toList(),
+      };
+      final res = await api.put('/classes/${widget.cls['id']}/assignments', payload);
+      if (!mounted) return;
+      if (res.statusCode == 200) {
+        Navigator.pop(context);
+        await widget.onSaved();
+      } else {
+        final body = jsonDecode(res.body);
+        setState(() {
+          _error = body['detail']?.toString() ?? l10n.adminUsersAssignmentsFailed;
+          _saving = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = l10n.adminUsersAssignmentsFailed;
+          _saving = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final classKey = '${widget.cls['grade']}-${widget.cls['section']}';
+    final studentCount = (widget.cls['student_count'] as int?) ?? 0;
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppConstants.surfaceContainerLowest,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.of(context).viewInsets.bottom + 20),
+      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.88),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.menu_book_rounded, color: AppConstants.primary, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.adminUsersAssignSubjectsTeachers,
+                      style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppConstants.onSurface)),
+                    ),
+                    Text(
+                      l10n.adminUsersAssignSubjectsSubtitle(classKey, studentCount),
+                      style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 11, color: AppConstants.onSurfaceVariant)),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
+            ],
+          ),
+          const Divider(height: 16),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.adminUsersSelectSubjects,
+                    style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppConstants.onSurfaceVariant)),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: _allSubjects.map((sub) {
+                      final active = _selectedSubjects.contains(sub);
+                      return GestureDetector(
+                        onTap: () => _toggleSubject(sub),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: active ? AppConstants.primary : AppConstants.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: active ? AppConstants.primary : AppConstants.outlineVariant.withOpacity(0.4)),
+                          ),
+                          child: Text(
+                            sub,
+                            style: GoogleFonts.inter(textStyle: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: active ? Colors.white : AppConstants.onSurface)),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _customSubjectCtrl,
+                          onSubmitted: (_) => _addCustomSubject(),
+                          decoration: InputDecoration(
+                            hintText: l10n.adminUsersAddCustomSubjectHint,
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        onPressed: _addCustomSubject,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppConstants.primary.withValues(alpha: 0.12),
+                          foregroundColor: AppConstants.primary,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: Text(l10n.adminUsersAdd, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                      ),
+                    ],
+                  ),
+                  if (_selectedSubjects.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    Text(
+                      l10n.adminUsersAssignTeachersToSubjects,
+                      style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppConstants.onSurfaceVariant)),
+                    ),
+                    const SizedBox(height: 8),
+                    ..._selectedSubjects.map((sub) {
+                      final currentTid = _subjectTeachers[sub];
+                      final validTid = widget.teachersList.any((t) => t['id'].toString() == currentTid) ? currentTid : null;
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppConstants.surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppConstants.outlineVariant.withOpacity(0.3)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(sub, style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppConstants.onSurface))),
+                            const SizedBox(height: 6),
+                            DropdownButtonFormField<String>(
+                              value: validTid ?? '',
+                              isExpanded: true,
+                              decoration: const InputDecoration(
+                                isDense: true,
+                                contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                              ),
+                              items: [
+                                DropdownMenuItem(value: '', child: Text(l10n.adminUsersNoTeacherOptional, style: const TextStyle(fontSize: 12))),
+                                ...widget.teachersList.map((t) {
+                                  final name = (t['full_name'] ?? '${t['first_name'] ?? ''} ${t['last_name'] ?? ''}').toString().trim();
+                                  final tSubs = (t['subjects'] as List?)?.map((e) => e.toString()).toList() ?? [];
+                                  final teachesThis = tSubs.contains(sub);
+                                  return DropdownMenuItem(
+                                    value: t['id'].toString(),
+                                    child: Text(teachesThis ? '$name ★' : name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+                                  );
+                                }),
+                              ],
+                              onChanged: (val) {
+                                setState(() {
+                                  if (val == null || val.isEmpty) {
+                                    _subjectTeachers.remove(sub);
+                                  } else {
+                                    _subjectTeachers[sub] = val;
+                                  }
+                                });
+                              },
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                  ],
+                  if (_error != null) ...[
+                    const SizedBox(height: 10),
+                    Text(_error!, style: const TextStyle(color: AppConstants.error, fontSize: 12, fontWeight: FontWeight.w600)),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: _saving ? null : _save,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppConstants.primary,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              child: _saving
+                  ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : Text(l10n.adminUsersSaveAssignments, style: const TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../constants.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../services/cache_service.dart';
 import 'launch_logo_overlay.dart';
 
@@ -37,11 +38,12 @@ class GreetingHeader extends StatelessWidget {
     this.switchProfileIcon = Icons.swap_horiz_rounded,
   }) : super(key: key);
 
-  String _greeting() {
+  String _greeting(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final hour = DateTime.now().hour;
-    if (hour >= 5 && hour < 12) return 'Good Morning';
-    if (hour >= 12 && hour < 18) return 'Good Afternoon';
-    return 'Good Evening';
+    if (hour >= 5 && hour < 12) return l10n?.greetingMorning ?? 'Good Morning';
+    if (hour >= 12 && hour < 18) return l10n?.greetingAfternoon ?? 'Good Afternoon';
+    return l10n?.greetingEvening ?? 'Good Evening';
   }
 
   ImageProvider? _avatarImageProvider(String? url) {
@@ -63,9 +65,10 @@ class GreetingHeader extends StatelessWidget {
         ? avatarUrl
         : (orgLogoUrl != null && orgLogoUrl!.isNotEmpty ? orgLogoUrl : null);
     final avatarProvider = _avatarImageProvider(effectiveAvatar);
+    final greetingText = _greeting(context);
     final subtitleText = (orgName != null && orgName!.isNotEmpty)
-        ? '${_greeting()} • $orgName ($roleLabel)'
-        : '${_greeting()} • $roleLabel';
+        ? '$greetingText • $orgName ($roleLabel)'
+        : '$greetingText • $roleLabel';
 
     return Row(
       children: [

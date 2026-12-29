@@ -5873,6 +5873,1429 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save Complaints'**
   String get studentComplaintsSave;
+
+  /// No description provided for @settingsEmailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get settingsEmailLabel;
+
+  /// No description provided for @settingsEmailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a valid email address.'**
+  String get settingsEmailInvalid;
+
+  /// No description provided for @settingsPhoneOptionalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone Number (optional)'**
+  String get settingsPhoneOptionalHint;
+
+  /// No description provided for @settingsPhoneInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a valid phone number.'**
+  String get settingsPhoneInvalid;
+
+  /// No description provided for @settingsPasswordSecurityHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Password & Security'**
+  String get settingsPasswordSecurityHeader;
+
+  /// No description provided for @settingsCurrentPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Current Password'**
+  String get settingsCurrentPassword;
+
+  /// No description provided for @settingsCurrentPasswordRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password is required to change email, phone, or password.'**
+  String get settingsCurrentPasswordRequired;
+
+  /// No description provided for @settingsNewPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'New Password (optional)'**
+  String get settingsNewPassword;
+
+  /// No description provided for @settingsConfirmNewPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm New Password'**
+  String get settingsConfirmNewPassword;
+
+  /// No description provided for @settingsPasswordTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Password must be at least 8 characters.'**
+  String get settingsPasswordTooShort;
+
+  /// No description provided for @settingsPasswordsDoNotMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'New passwords do not match.'**
+  String get settingsPasswordsDoNotMatch;
+
+  /// No description provided for @settingsShowPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get settingsShowPassword;
+
+  /// No description provided for @settingsHidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get settingsHidePassword;
+
+  /// No description provided for @notificationJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get notificationJustNow;
+
+  /// No description provided for @notificationMessageHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get notificationMessageHeader;
+
+  /// No description provided for @notificationNoAdditionalText.
+  ///
+  /// In en, this message translates to:
+  /// **'No additional message text.'**
+  String get notificationNoAdditionalText;
+
+  /// No description provided for @notificationBackToNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Notifications'**
+  String get notificationBackToNotifications;
+
+  /// No description provided for @notificationTypeAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get notificationTypeAttendance;
+
+  /// No description provided for @notificationTypeHomework.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework'**
+  String get notificationTypeHomework;
+
+  /// No description provided for @notificationTypeLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave Update'**
+  String get notificationTypeLeave;
+
+  /// No description provided for @notificationTypeResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam Result'**
+  String get notificationTypeResult;
+
+  /// No description provided for @notificationTypeTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Class Test'**
+  String get notificationTypeTest;
+
+  /// No description provided for @notificationTypeChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get notificationTypeChat;
+
+  /// No description provided for @notificationTypeSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Timetable'**
+  String get notificationTypeSchedule;
+
+  /// No description provided for @notificationTypeAnnouncement.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcement'**
+  String get notificationTypeAnnouncement;
+
+  /// No description provided for @notificationTypeStudyMaterial.
+  ///
+  /// In en, this message translates to:
+  /// **'Study Material'**
+  String get notificationTypeStudyMaterial;
+
+  /// No description provided for @notificationTypeGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'General Alert'**
+  String get notificationTypeGeneral;
+
+  /// No description provided for @notificationsTriggeringTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Triggering test notification...'**
+  String get notificationsTriggeringTest;
+
+  /// No description provided for @notificationsSendTestTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Test Notification'**
+  String get notificationsSendTestTooltip;
+
+  /// No description provided for @notificationsOffBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off. Tap to enable phone alerts.'**
+  String get notificationsOffBanner;
+
+  /// No description provided for @notificationsEnableButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable'**
+  String get notificationsEnableButton;
+
+  /// No description provided for @greetingMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good Morning'**
+  String get greetingMorning;
+
+  /// No description provided for @greetingAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good Afternoon'**
+  String get greetingAfternoon;
+
+  /// No description provided for @greetingEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good Evening'**
+  String get greetingEvening;
+
+  /// No description provided for @commonTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try Again'**
+  String get commonTryAgain;
+
+  /// No description provided for @commonEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get commonEdit;
+
+  /// No description provided for @commonAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get commonAdd;
+
+  /// No description provided for @commonNoDataAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No data available'**
+  String get commonNoDataAvailable;
+
+  /// No description provided for @commonNoDataYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No data yet'**
+  String get commonNoDataYet;
+
+  /// No description provided for @commonNetworkError.
+  ///
+  /// In en, this message translates to:
+  /// **'Network error. Please try again.'**
+  String get commonNetworkError;
+
+  /// No description provided for @commonUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get commonUnknown;
+
+  /// No description provided for @commonTeacherFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher'**
+  String get commonTeacherFallback;
+
+  /// No description provided for @commonGeneralSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get commonGeneralSubject;
+
+  /// No description provided for @commonUserFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'User'**
+  String get commonUserFallback;
+
+  /// No description provided for @launchPoweredBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Powered by Avyam Edu'**
+  String get launchPoweredBy;
+
+  /// No description provided for @studentDashAbsentTodayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Absent Today'**
+  String get studentDashAbsentTodayTitle;
+
+  /// No description provided for @studentDashAbsentTodaySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You have been marked absent today. Tap to view full details.'**
+  String get studentDashAbsentTodaySubtitle;
+
+  /// No description provided for @studentDashTapForDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to view details'**
+  String get studentDashTapForDetails;
+
+  /// No description provided for @studentDashSubjectMastery.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject Mastery'**
+  String get studentDashSubjectMastery;
+
+  /// No description provided for @studentDashTestDistribution.
+  ///
+  /// In en, this message translates to:
+  /// **'Test Distribution'**
+  String get studentDashTestDistribution;
+
+  /// No description provided for @studentDashAttendanceShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Attd.'**
+  String get studentDashAttendanceShort;
+
+  /// No description provided for @studentDashTeacherRemarksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher Remarks'**
+  String get studentDashTeacherRemarksTitle;
+
+  /// No description provided for @studentDashPointsSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'{points} pts'**
+  String studentDashPointsSuffix(int points);
+
+  /// No description provided for @absenceDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Absence Details'**
+  String get absenceDetailsTitle;
+
+  /// No description provided for @absenceDetailsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete history of your absent records'**
+  String get absenceDetailsSubtitle;
+
+  /// No description provided for @absenceDetailsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No absences recorded! Keep up the great attendance.'**
+  String get absenceDetailsEmpty;
+
+  /// No description provided for @absenceDetailsLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load absence details.'**
+  String get absenceDetailsLoadError;
+
+  /// No description provided for @absenceDetailsDateTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Date & Time'**
+  String get absenceDetailsDateTime;
+
+  /// No description provided for @absenceDetailsSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject'**
+  String get absenceDetailsSubject;
+
+  /// No description provided for @absenceDetailsClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Class'**
+  String get absenceDetailsClass;
+
+  /// No description provided for @absenceDetailsTeacher.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned Teacher'**
+  String get absenceDetailsTeacher;
+
+  /// No description provided for @absenceDetailsTotalCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Absence(s)'**
+  String absenceDetailsTotalCount(int count);
+
+  /// No description provided for @forceUpdateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Required'**
+  String get forceUpdateTitle;
+
+  /// No description provided for @forceUpdateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A newer version of the app is available. Please update to continue using Avyam Edu.'**
+  String get forceUpdateBody;
+
+  /// No description provided for @forceUpdateVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Current version: {version}'**
+  String forceUpdateVersion(String version);
+
+  /// No description provided for @forceUpdateButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Update on Play Store'**
+  String get forceUpdateButton;
+
+  /// No description provided for @appUpdateAvailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Available'**
+  String get appUpdateAvailableTitle;
+
+  /// No description provided for @appUpdateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A new update of Avyam Edu is available on the Google Play Store.{versionSuffix}'**
+  String appUpdateBody(String versionSuffix);
+
+  /// No description provided for @appUpdateSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Please update to get the latest features, performance improvements, and bug fixes.'**
+  String get appUpdateSubtitle;
+
+  /// No description provided for @appUpdateLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get appUpdateLater;
+
+  /// No description provided for @appUpdateNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get appUpdateNow;
+
+  /// No description provided for @settingsOrgTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization Settings'**
+  String get settingsOrgTitle;
+
+  /// No description provided for @settingsOrgSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add or edit your organization photo/logo and display name'**
+  String get settingsOrgSubtitle;
+
+  /// No description provided for @settingsOrgLogoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization Photo / Logo'**
+  String get settingsOrgLogoTitle;
+
+  /// No description provided for @settingsOrgLogoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'PNG, JPG, WEBP or GIF up to 2 MB. Shown across the website and mobile app.'**
+  String get settingsOrgLogoHint;
+
+  /// No description provided for @settingsOrgLogoTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Logo image must be 2 MB or smaller.'**
+  String get settingsOrgLogoTooLarge;
+
+  /// No description provided for @settingsOrgLogoUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization logo updated successfully!'**
+  String get settingsOrgLogoUpdated;
+
+  /// No description provided for @settingsOrgLogoRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization logo removed.'**
+  String get settingsOrgLogoRemoved;
+
+  /// No description provided for @settingsOrgLogoUploadBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload Logo'**
+  String get settingsOrgLogoUploadBtn;
+
+  /// No description provided for @settingsOrgLogoChangeBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Logo'**
+  String get settingsOrgLogoChangeBtn;
+
+  /// No description provided for @settingsOrgLogoUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading...'**
+  String get settingsOrgLogoUploading;
+
+  /// No description provided for @settingsOrgLogoRemoveBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get settingsOrgLogoRemoveBtn;
+
+  /// No description provided for @settingsOrgNameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization Display Name'**
+  String get settingsOrgNameTitle;
+
+  /// No description provided for @settingsOrgNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your school or organization name'**
+  String get settingsOrgNameHint;
+
+  /// No description provided for @settingsOrgNameEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization name cannot be empty.'**
+  String get settingsOrgNameEmpty;
+
+  /// No description provided for @settingsOrgNameUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization name updated successfully!'**
+  String get settingsOrgNameUpdated;
+
+  /// No description provided for @settingsOrgSaveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Changes'**
+  String get settingsOrgSaveChanges;
+
+  /// No description provided for @settingsComplaintsTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Remarks: {count}'**
+  String settingsComplaintsTotal(int count);
+
+  /// No description provided for @settingsComplaintsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review the feedback provided by your teachers below.'**
+  String get settingsComplaintsSubtitle;
+
+  /// No description provided for @settingsComplaintsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load remarks'**
+  String get settingsComplaintsLoadFailed;
+
+  /// No description provided for @settingsComplaintsConnectError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error connecting to server'**
+  String get settingsComplaintsConnectError;
+
+  /// No description provided for @settingsComplaintsDefaultLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Remark recorded by teacher.'**
+  String get settingsComplaintsDefaultLine;
+
+  /// No description provided for @accountSwitchLinkedRoles.
+  ///
+  /// In en, this message translates to:
+  /// **'LINKED ROLES (1-TAP SWITCH)'**
+  String get accountSwitchLinkedRoles;
+
+  /// No description provided for @accountSwitchSavedAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'SAVED ACCOUNTS'**
+  String get accountSwitchSavedAccounts;
+
+  /// No description provided for @loginChooseRoleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Account Role'**
+  String get loginChooseRoleTitle;
+
+  /// No description provided for @loginSelectStudentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Student Profile'**
+  String get loginSelectStudentTitle;
+
+  /// No description provided for @loginMultiRoleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiple roles are linked to these credentials. Select how you want to continue:'**
+  String get loginMultiRoleSubtitle;
+
+  /// No description provided for @loginMultiStudentSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiple students are registered under this mobile number. Select a profile to continue:'**
+  String get loginMultiStudentSubtitle;
+
+  /// No description provided for @pieChartTotalTests.
+  ///
+  /// In en, this message translates to:
+  /// **'TESTS'**
+  String get pieChartTotalTests;
+
+  /// No description provided for @pieChartTestsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} tests'**
+  String pieChartTestsCount(int count);
+
+  /// No description provided for @pieChartSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Total: {total} tests across {subjects} subjects'**
+  String pieChartSummary(int total, int subjects);
+
+  /// No description provided for @areaChartTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target ({pct}%)'**
+  String areaChartTarget(int pct);
+
+  /// No description provided for @radarNoSubjectData.
+  ///
+  /// In en, this message translates to:
+  /// **'No subject data available'**
+  String get radarNoSubjectData;
+
+  /// No description provided for @reportPresetWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Last Week'**
+  String get reportPresetWeek;
+
+  /// No description provided for @reportPresetMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Last Month'**
+  String get reportPresetMonth;
+
+  /// No description provided for @reportPreset3Months.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 3 Months'**
+  String get reportPreset3Months;
+
+  /// No description provided for @reportPresetJoining.
+  ///
+  /// In en, this message translates to:
+  /// **'Since Joining'**
+  String get reportPresetJoining;
+
+  /// No description provided for @reportPresetCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom Range'**
+  String get reportPresetCustom;
+
+  /// No description provided for @addOrgTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Organisation'**
+  String get addOrgTitle;
+
+  /// No description provided for @addOrgNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Organisation Name *'**
+  String get addOrgNameLabel;
+
+  /// No description provided for @addOrgNameMinError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter at least 2 characters'**
+  String get addOrgNameMinError;
+
+  /// No description provided for @addOrgPlanLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get addOrgPlanLabel;
+
+  /// No description provided for @addOrgPlanStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get addOrgPlanStandard;
+
+  /// No description provided for @addOrgPlanFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get addOrgPlanFree;
+
+  /// No description provided for @addOrgPlanEnterprise.
+  ///
+  /// In en, this message translates to:
+  /// **'Enterprise'**
+  String get addOrgPlanEnterprise;
+
+  /// No description provided for @addOrgOwnerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner / Admin Name'**
+  String get addOrgOwnerLabel;
+
+  /// No description provided for @addOrgAdminEmailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin Email *'**
+  String get addOrgAdminEmailLabel;
+
+  /// No description provided for @addOrgAdminPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin Password * (min 8 chars)'**
+  String get addOrgAdminPasswordLabel;
+
+  /// No description provided for @addOrgGeneratePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate password'**
+  String get addOrgGeneratePassword;
+
+  /// No description provided for @addOrgCreateButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Organisation'**
+  String get addOrgCreateButton;
+
+  /// No description provided for @editOrgTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Organization'**
+  String get editOrgTitle;
+
+  /// No description provided for @editOrgDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes?'**
+  String get editOrgDiscardTitle;
+
+  /// No description provided for @editOrgDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You have unsaved edits to this organization. Leaving now will discard them.'**
+  String get editOrgDiscardBody;
+
+  /// No description provided for @editOrgKeepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get editOrgKeepEditing;
+
+  /// No description provided for @editOrgDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get editOrgDiscard;
+
+  /// No description provided for @editOrgReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get editOrgReset;
+
+  /// No description provided for @editOrgProfileSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization Profile'**
+  String get editOrgProfileSection;
+
+  /// No description provided for @editOrgProfileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Core identity and subscription tier'**
+  String get editOrgProfileSubtitle;
+
+  /// No description provided for @editOrgOwnerSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner & Contact'**
+  String get editOrgOwnerSection;
+
+  /// No description provided for @editOrgOwnerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary point of contact and billing details'**
+  String get editOrgOwnerSubtitle;
+
+  /// No description provided for @editOrgLocationSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get editOrgLocationSection;
+
+  /// No description provided for @editOrgLocationSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Campus street address and region'**
+  String get editOrgLocationSubtitle;
+
+  /// No description provided for @editOrgAdminSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin Access & Security'**
+  String get editOrgAdminSection;
+
+  /// No description provided for @editOrgAdminSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset the organization admin login password'**
+  String get editOrgAdminSubtitle;
+
+  /// No description provided for @editOrgGenerateStrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate strong password'**
+  String get editOrgGenerateStrongPassword;
+
+  /// No description provided for @editOrgCopyPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy password'**
+  String get editOrgCopyPassword;
+
+  /// No description provided for @editOrgPasswordCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin password copied to clipboard'**
+  String get editOrgPasswordCopied;
+
+  /// No description provided for @editOrgUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization updated'**
+  String get editOrgUpdated;
+
+  /// No description provided for @editOrgAndPasswordUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization & admin password updated'**
+  String get editOrgAndPasswordUpdated;
+
+  /// No description provided for @editOrgNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization name is required'**
+  String get editOrgNameRequired;
+
+  /// No description provided for @editOrgNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Sunrise Public School'**
+  String get editOrgNameHint;
+
+  /// No description provided for @editOrgWebsiteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Website URL'**
+  String get editOrgWebsiteLabel;
+
+  /// No description provided for @editOrgOwnerNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner Name'**
+  String get editOrgOwnerNameLabel;
+
+  /// No description provided for @editOrgOwnerPhoneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner Phone'**
+  String get editOrgOwnerPhoneLabel;
+
+  /// No description provided for @editOrgContactEmailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact Email'**
+  String get editOrgContactEmailLabel;
+
+  /// No description provided for @editOrgContactPhoneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact Phone'**
+  String get editOrgContactPhoneLabel;
+
+  /// No description provided for @editOrgStreetAddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Street Address'**
+  String get editOrgStreetAddressLabel;
+
+  /// No description provided for @editOrgStreetAddressHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Building, street, landmark'**
+  String get editOrgStreetAddressHint;
+
+  /// No description provided for @editOrgAdminAccountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin Account'**
+  String get editOrgAdminAccountLabel;
+
+  /// No description provided for @editOrgNewAdminPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New Admin Password'**
+  String get editOrgNewAdminPasswordLabel;
+
+  /// No description provided for @editOrgPasswordHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave blank to keep the current password unchanged.'**
+  String get editOrgPasswordHelper;
+
+  /// No description provided for @editOrgSubscriptionPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription Plan'**
+  String get editOrgSubscriptionPlan;
+
+  /// No description provided for @orgsAddOrg.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Org'**
+  String get orgsAddOrg;
+
+  /// No description provided for @orgsPauseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause organisation'**
+  String get orgsPauseTitle;
+
+  /// No description provided for @orgsPauseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Admins, teachers and students will be blocked until the pause ends.'**
+  String get orgsPauseBody;
+
+  /// No description provided for @orgsPauseOneMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'1 month'**
+  String get orgsPauseOneMonth;
+
+  /// No description provided for @orgsPausePickDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an end date'**
+  String get orgsPausePickDate;
+
+  /// No description provided for @orgsPauseUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Until {date}'**
+  String orgsPauseUntil(String date);
+
+  /// No description provided for @orgsPauseReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (optional)'**
+  String get orgsPauseReasonHint;
+
+  /// No description provided for @orgsPauseButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get orgsPauseButton;
+
+  /// No description provided for @orgsResumeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get orgsResumeButton;
+
+  /// No description provided for @orgsPausedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Organisation paused'**
+  String get orgsPausedToast;
+
+  /// No description provided for @orgsResumedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Organisation resumed'**
+  String get orgsResumedToast;
+
+  /// No description provided for @orgsDeletedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Organisation deleted'**
+  String get orgsDeletedToast;
+
+  /// No description provided for @orgsDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete organisation'**
+  String get orgsDeleteTitle;
+
+  /// No description provided for @orgsDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes the organisation and ALL its data (students, teachers, classes, homework, results, chats…). This cannot be undone.'**
+  String get orgsDeleteBody;
+
+  /// No description provided for @orgsDeleteConfirmPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Type \"{name}\" to confirm:'**
+  String orgsDeleteConfirmPrompt(String name);
+
+  /// No description provided for @statsSelectedDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected: {date}'**
+  String statsSelectedDate(String date);
+
+  /// No description provided for @statsNoTestsOnDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No tests on this date'**
+  String get statsNoTestsOnDate;
+
+  /// No description provided for @statsTestsRecordedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} test result(s) recorded'**
+  String statsTestsRecordedCount(int count);
+
+  /// No description provided for @statsAttMarksSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Att: {att}% • Marks: {marks}%'**
+  String statsAttMarksSummary(String att, String marks);
+
+  /// No description provided for @adminUsersImportTargetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Target Class for Import'**
+  String get adminUsersImportTargetTitle;
+
+  /// No description provided for @adminUsersImportTargetSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All students in the spreadsheet will be added to this class, regardless of what class is written in the file.'**
+  String get adminUsersImportTargetSubtitle;
+
+  /// No description provided for @adminUsersExistingClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing Class'**
+  String get adminUsersExistingClass;
+
+  /// No description provided for @adminUsersCreateNew.
+  ///
+  /// In en, this message translates to:
+  /// **'+ Create New'**
+  String get adminUsersCreateNew;
+
+  /// No description provided for @adminUsersSelectClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Class'**
+  String get adminUsersSelectClass;
+
+  /// No description provided for @adminUsersClassStudentsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Class {cls} ({count} students)'**
+  String adminUsersClassStudentsCount(String cls, int count);
+
+  /// No description provided for @adminUsersChooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose File'**
+  String get adminUsersChooseFile;
+
+  /// No description provided for @adminUsersAddSubjectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Subject'**
+  String get adminUsersAddSubjectTitle;
+
+  /// No description provided for @adminUsersAddSubjectPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the name of the subject to assign to this teacher:'**
+  String get adminUsersAddSubjectPrompt;
+
+  /// No description provided for @adminUsersSubjectNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject Name'**
+  String get adminUsersSubjectNameLabel;
+
+  /// No description provided for @adminUsersAddAndAssign.
+  ///
+  /// In en, this message translates to:
+  /// **'Add & Assign'**
+  String get adminUsersAddAndAssign;
+
+  /// No description provided for @adminUsersStdPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Std {cls}'**
+  String adminUsersStdPrefix(String cls);
+
+  /// No description provided for @fileLimitExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'File exceeds 2 MB limit. Please select a smaller or compressed document.'**
+  String get fileLimitExceeded;
+
+  /// No description provided for @filesLimitExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'One or more files exceed the 2 MB limit and were skipped.'**
+  String get filesLimitExceeded;
+
+  /// No description provided for @chatFilesLimitExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'One or more files exceed the 2 MB limit and cannot be attached.'**
+  String get chatFilesLimitExceeded;
+
+  /// No description provided for @docOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open document'**
+  String get docOpenFailed;
+
+  /// No description provided for @cameraOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open camera. Please check permissions.'**
+  String get cameraOpenFailed;
+
+  /// No description provided for @teacherTestsUploadQuestionPaper.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload Question Paper'**
+  String get teacherTestsUploadQuestionPaper;
+
+  /// No description provided for @teacherTestsUploadAnswerKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload Answer Key'**
+  String get teacherTestsUploadAnswerKey;
+
+  /// No description provided for @teacherTestsChooseFromStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose PDF, Word doc, or image file from storage'**
+  String get teacherTestsChooseFromStorage;
+
+  /// No description provided for @teacherTestsTakeCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Take from Camera Directly'**
+  String get teacherTestsTakeCamera;
+
+  /// No description provided for @teacherTestsCaptureCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture document or page photo using camera'**
+  String get teacherTestsCaptureCamera;
+
+  /// No description provided for @teacherAttendanceCustomComplaintHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write any custom complaint or remark...'**
+  String get teacherAttendanceCustomComplaintHint;
+
+  /// No description provided for @downloadShareAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get downloadShareAction;
+
+  /// No description provided for @downloadSavedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded {fileName}'**
+  String downloadSavedMessage(String fileName);
+
+  /// No description provided for @downloadSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to save {fileName}'**
+  String downloadSaveFailed(String fileName);
+
+  /// No description provided for @downloadSaveDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {fileName}'**
+  String downloadSaveDialogTitle(String fileName);
+
+  /// No description provided for @authLoginFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Login failed'**
+  String get authLoginFailed;
+
+  /// No description provided for @applyRequestFailedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Request failed ({statusCode}).'**
+  String applyRequestFailedStatus(int statusCode);
+
+  /// No description provided for @applyNetworkError.
+  ///
+  /// In en, this message translates to:
+  /// **'Network error: {error}'**
+  String applyNetworkError(String error);
+
+  /// No description provided for @teacherDashSliceHighest.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest'**
+  String get teacherDashSliceHighest;
+
+  /// No description provided for @teacherDashSliceAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Average'**
+  String get teacherDashSliceAverage;
+
+  /// No description provided for @teacherDashSliceLowest.
+  ///
+  /// In en, this message translates to:
+  /// **'Lowest'**
+  String get teacherDashSliceLowest;
+
+  /// No description provided for @teacherDashSlicePassRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass Rate'**
+  String get teacherDashSlicePassRate;
+
+  /// No description provided for @orgsStatusSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspended'**
+  String get orgsStatusSuspended;
+
+  /// No description provided for @orgsStatusPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get orgsStatusPaused;
+
+  /// No description provided for @orgsPausedUntilLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused until'**
+  String get orgsPausedUntilLabel;
+
+  /// No description provided for @orgsPauseReasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause reason'**
+  String get orgsPauseReasonLabel;
+
+  /// No description provided for @commonRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Request failed'**
+  String get commonRequestFailed;
+
+  /// No description provided for @adminImportBatchError.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch error'**
+  String get adminImportBatchError;
+
+  /// No description provided for @adminUsersStdClassLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Std / Class'**
+  String get adminUsersStdClassLabel;
+
+  /// No description provided for @adminUsersAddSubjectChip.
+  ///
+  /// In en, this message translates to:
+  /// **'+ Add Subject'**
+  String get adminUsersAddSubjectChip;
+
+  /// No description provided for @leaveStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get leaveStatusPending;
+
+  /// No description provided for @leaveStatusApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get leaveStatusApproved;
+
+  /// No description provided for @leaveStatusRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get leaveStatusRejected;
+
+  /// No description provided for @leaveTypeFullDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Day'**
+  String get leaveTypeFullDay;
+
+  /// No description provided for @leaveTypeSingleDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Single Day'**
+  String get leaveTypeSingleDay;
+
+  /// No description provided for @leaveTypeMultiDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Multi Day'**
+  String get leaveTypeMultiDay;
+
+  /// No description provided for @leaveTypeHalfDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Half Day'**
+  String get leaveTypeHalfDay;
+
+  /// No description provided for @leaveTypeMedical.
+  ///
+  /// In en, this message translates to:
+  /// **'Medical'**
+  String get leaveTypeMedical;
+
+  /// No description provided for @leaveTypeGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get leaveTypeGeneral;
+
+  /// No description provided for @reportsDateRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} to {end}'**
+  String reportsDateRange(String start, String end);
+
+  /// No description provided for @teacherReportsPercentOfStudents.
+  ///
+  /// In en, this message translates to:
+  /// **'{pct}% of students'**
+  String teacherReportsPercentOfStudents(String pct);
+
+  /// No description provided for @reportCopiedClipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Report copied — paste into a spreadsheet or notes app.'**
+  String get reportCopiedClipboard;
+
+  /// No description provided for @teacherStudentsImportFailedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Import failed ({statusCode})'**
+  String teacherStudentsImportFailedStatus(int statusCode);
+
+  /// No description provided for @teacherStudentsImportedPartialError.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {success}/{total}. Error: {error}'**
+  String teacherStudentsImportedPartialError(
+      int success, int total, String error);
+
+  /// No description provided for @adminUsersAssignSubjectsTeachers.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign Subjects & Teachers'**
+  String get adminUsersAssignSubjectsTeachers;
+
+  /// No description provided for @adminUsersAssignSubjectsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected subjects will be assigned to all {count} student(s) in Class {cls}.'**
+  String adminUsersAssignSubjectsSubtitle(String cls, int count);
+
+  /// No description provided for @adminUsersSubjectsCountSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Subject(s)'**
+  String adminUsersSubjectsCountSuffix(int count);
+
+  /// No description provided for @adminUsersSelectSubjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Subjects'**
+  String get adminUsersSelectSubjects;
+
+  /// No description provided for @adminUsersAddCustomSubjectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add custom subject...'**
+  String get adminUsersAddCustomSubjectHint;
+
+  /// No description provided for @adminUsersAssignTeachersToSubjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign Teachers to Subjects'**
+  String get adminUsersAssignTeachersToSubjects;
+
+  /// No description provided for @adminUsersNoTeacherOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'No teacher assigned (optional)'**
+  String get adminUsersNoTeacherOptional;
+
+  /// No description provided for @adminUsersSaveAssignments.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Assignments'**
+  String get adminUsersSaveAssignments;
+
+  /// No description provided for @adminUsersAssignmentsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Class subjects and teachers updated.'**
+  String get adminUsersAssignmentsSaved;
+
+  /// No description provided for @adminUsersAssignmentsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to save class assignments.'**
+  String get adminUsersAssignmentsFailed;
 }
 
 class _AppLocalizationsDelegate

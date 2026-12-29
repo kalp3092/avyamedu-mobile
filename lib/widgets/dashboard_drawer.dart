@@ -25,8 +25,8 @@ class DashboardDrawer extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final isGu = authProvider.currentLanguage == 'gu';
 
-    final initial = (user?.fullName?.isNotEmpty ?? false)
-        ? user!.fullName![0].toUpperCase()
+    final initial = (user != null && user.fullName.isNotEmpty)
+        ? user.fullName[0].toUpperCase()
         : '?';
 
     String roleDisplay;
@@ -124,7 +124,7 @@ class DashboardDrawer extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          user?.fullName ?? (user?.orgName ?? 'User'),
+                          user?.fullName ?? (user?.orgName ?? l10n.commonUserFallback),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.inter(
@@ -180,7 +180,7 @@ class DashboardDrawer extends StatelessWidget {
                         const Icon(Icons.translate_rounded, size: 18, color: AppConstants.primary),
                         const SizedBox(width: 8),
                         Text(
-                          isGu ? 'ભાષા (Language)' : 'Language (ભાષા)',
+                          isGu ? 'ભાષા' : 'Language (ભાષા)',
                           style: GoogleFonts.inter(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
@@ -211,7 +211,7 @@ class DashboardDrawer extends StatelessWidget {
                       );
                     },
                   ),
-                  if ((user?.role?.toString().toLowerCase() == 'student') ||
+                  if ((user?.role.toString().toLowerCase() == 'student') ||
                       (user?.role != 'teacher' && user?.role != 'admin' && user?.role != 'superadmin' &&
                           (user?.studentId != null || user?.grade != null)))
                     _drawerTile(

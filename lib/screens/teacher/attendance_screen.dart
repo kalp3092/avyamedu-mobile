@@ -319,8 +319,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final currentUserId = Provider.of<AuthProvider>(context, listen: false).user?.id ?? '';
 
     if (!mounted) return;
-    final langCode = Localizations.localeOf(context).languageCode;
-    final isGu = langCode == 'gu';
 
     showModalBottomSheet(
       context: context,

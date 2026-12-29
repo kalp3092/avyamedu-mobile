@@ -8,6 +8,7 @@ import '../../widgets/list_item_card.dart';
 import '../../widgets/role_bottom_nav.dart';
 import '../../widgets/language_toggle.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../utils/leave_l10n.dart';
 
 class LeaveApprovalScreen extends StatefulWidget {
   const LeaveApprovalScreen({Key? key}) : super(key: key);
@@ -161,14 +162,14 @@ class _LeaveApprovalScreenState extends State<LeaveApprovalScreen> {
                                     children: [
                                       Text(name, style: GoogleFonts.inter(textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppConstants.onSurface))),
                                       Text(
-                                        '${_roleLabel(l10n, userInfo?['role']?.toString() ?? '')} • ${leave['leave_type'] ?? ''}',
+                                        '${_roleLabel(l10n, userInfo?['role']?.toString() ?? '')} • ${localizeLeaveType(l10n, leave['leave_type']?.toString() ?? '')}',
                                         style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 10.5, color: AppConstants.onSurfaceVariant, fontWeight: FontWeight.w600)),
                                       ),
                                     ],
                                   ),
                                 ),
                                 StatusPill(
-                                  label: status,
+                                  label: localizeLeaveStatus(l10n, status),
                                   color: status == 'approved' ? AppConstants.emerald : (status == 'rejected' ? AppConstants.error : AppConstants.amber),
                                 ),
                               ],

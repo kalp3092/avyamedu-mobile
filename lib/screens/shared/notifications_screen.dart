@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../constants.dart';
+import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
+import '../../utils/notification_l10n.dart';
 import '../../widgets/role_bottom_nav.dart';
 import '../../widgets/language_toggle.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -44,10 +46,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _sendTestNotification() async {
+    final l10n = AppLocalizations.of(context);
     final apiService = Provider.of<ApiService>(context, listen: false);
     try {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Triggering test notification...'), duration: Duration(seconds: 1)),
+        SnackBar(content: Text(l10n.notificationsTriggeringTest), duration: const Duration(seconds: 1)),
       );
       await apiService.post('/notifications/test', {});
       await Future.delayed(const Duration(milliseconds: 600));
@@ -60,16 +63,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Future<void> _fetchNotifications() async {
     setState(() => _isLoading = true);
     final apiService = Provider.of<ApiService>(context, listen: false);
+    final lang = Provider.of<AuthProvider>(context, listen: false).currentLanguage;
     try {
-      final response = await apiService.get('/notifications');
-      if (response.statusCode == 200) {
+      final response = await apiService.get('/notifications', params: {'lang': lang});
+      if (response.statusCode == 200 && mounted) {
         final List data = jsonDecode(response.body);
         setState(() => _notifications = data);
       }
     } catch (e) {
       print('Failed to load notifications: $e');
     }
-    setState(() => _isLoading = false);
+    if (mounted) setState(() => _isLoading = false);
   }
 
   Future<void> _markRead(String id) async {
@@ -130,17 +134,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
   }
 
-  static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-  String _formatDateTime(String? isoString) {
-    if (isoString == null || isoString.isEmpty) return '';
-    final d = DateTime.tryParse(isoString);
-    if (d == null) return '';
-    final local = d.toLocal();
-    final hour12 = local.hour % 12 == 0 ? 12 : local.hour % 12;
-    final minute = local.minute.toString().padLeft(2, '0');
-    final period = local.hour >= 12 ? 'PM' : 'AM';
-    return '${_months[local.month - 1]} ${local.day}, ${local.year}, $hour12:$minute $period';
+  String _formatDateTime(String? isoString, String langCode) {
+    return NotificationL10n.formatDateTime(isoString, langCode);
   }
 
   IconData _iconForType(String? type) {
@@ -171,6 +166,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final langCode = Provider.of<AuthProvider>(context).currentLanguage;
     return Scaffold(
       bottomNavigationBar: const RoleBottomNav(),
       backgroundColor: AppConstants.background,
@@ -194,7 +190,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.notifications_active_outlined, color: AppConstants.primary),
-            tooltip: 'Send Test Notification',
+            tooltip: l10n.notificationsSendTestTooltip,
             onPressed: _isLoading ? null : _sendTestNotification,
           ),
           IconButton(
@@ -217,13 +213,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Notifications are off. Tap to enable phone alerts.',
+                      l10n.notificationsOffBanner,
                       style: GoogleFonts.inter(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppConstants.error),
                     ),
                   ),
                   TextButton(
                     onPressed: _requestOrOpenSettings,
-                    child: const Text('Enable', style: TextStyle(fontWeight: FontWeight.bold, color: AppConstants.error, fontSize: 12)),
+                    child: Text(l10n.notificationsEnableButton, style: const TextStyle(fontWeight: FontWeight.bold, color: AppConstants.error, fontSize: 12)),
                   ),
                 ],
               ),
@@ -252,17 +248,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     padding: const EdgeInsets.all(AppConstants.spaceMd),
                     itemCount: _notifications.length,
                     itemBuilder: (context, index) {
-                      final notif = _notifications[index];
+                      final notif = Map<String, dynamic>.from(_notifications[index] as Map);
                       final isRead = notif['is_read'] == true;
+                      final resolvedTitle = NotificationL10n.resolveTitle(notif, langCode);
+                      final resolvedMessage = NotificationL10n.resolveMessage(notif, langCode);
 
                       return Container(
                         margin: const EdgeInsets.only(bottom: AppConstants.spaceSm),
-                        decoration: BoxDecoration(
-                          color: isRead ? AppConstants.surfaceContainerLowest : AppConstants.primary.withOpacity(0.04),
-                          borderRadius: BorderRadius.circular(AppConstants.radiusMd),
-                          border: Border.all(color: AppConstants.outlineVariant.withOpacity(0.25)),
-                        ),
-                        child: ListTile(
+                        child: Material(
+                          color: isRead ? AppConstants.surfaceContainerLowest : AppConstants.primary.withValues(alpha: 0.04),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(AppConstants.radiusMd),
+                            side: BorderSide(color: AppConstants.outlineVariant.withValues(alpha: 0.25)),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: ListTile(
                           onTap: () async {
                             if (!isRead) _markRead(notif['id'].toString());
                             final res = await Navigator.push<String>(
@@ -293,7 +293,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             child: Icon(_iconForType(notif['type']?.toString()), color: AppConstants.primary, size: 18),
                           ),
                           title: Text(
-                            notif['title']?.toString() ?? l10n.notificationsDefaultTitle,
+                            resolvedTitle.isNotEmpty ? resolvedTitle : l10n.notificationsDefaultTitle,
                             style: GoogleFonts.inter(
                               textStyle: TextStyle(
                                 fontSize: 13,
@@ -308,16 +308,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  notif['message']?.toString() ?? '',
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
+                                  resolvedMessage,
+                                  softWrap: true,
                                   style: GoogleFonts.inter(
-                                    textStyle: const TextStyle(fontSize: 11, color: AppConstants.onSurfaceVariant, fontWeight: FontWeight.w500),
+                                    textStyle: const TextStyle(fontSize: 11.5, color: AppConstants.onSurfaceVariant, fontWeight: FontWeight.w500, height: 1.4),
                                   ),
                                 ),
-                                const SizedBox(height: 3),
+                                const SizedBox(height: 4),
                                 Text(
-                                  _formatDateTime(notif['created_at']?.toString()),
+                                  _formatDateTime(notif['created_at']?.toString(), langCode),
                                   style: GoogleFonts.inter(
                                     textStyle: const TextStyle(fontSize: 9.5, color: AppConstants.outline, fontWeight: FontWeight.w600),
                                   ),
@@ -332,6 +331,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                   decoration: const BoxDecoration(color: AppConstants.error, shape: BoxShape.circle),
                                 )
                               : null,
+                        ),
                         ),
                       );
                     },

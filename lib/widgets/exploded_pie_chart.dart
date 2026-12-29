@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../constants.dart';
+import '../l10n/generated/app_localizations.dart';
 
 class ExplodedSlice {
   final String name;
@@ -65,12 +66,13 @@ class _ExplodedPieChartState extends State<ExplodedPieChart> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     if (widget.slices.isEmpty || widget.slices.every((s) => s.value == 0)) {
       return SizedBox(
         height: widget.size,
         child: Center(
           child: Text(
-            'No data yet',
+            l10n?.commonNoDataYet ?? 'No data yet',
             style: GoogleFonts.inter(
               textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppConstants.onSurfaceVariant),
             ),

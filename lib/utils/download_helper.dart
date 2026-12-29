@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import '../constants.dart';
+import '../l10n/generated/app_localizations.dart';
 
 class DownloadHelper {
   static const MethodChannel _channel = MethodChannel('com.avyamlabs.avyamedu/downloader');
@@ -18,6 +19,8 @@ class DownloadHelper {
     String mimeType = 'application/octet-stream',
     String? successMessage,
   }) async {
+    final initialL10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    final dialogTitle = initialL10n?.downloadSaveDialogTitle(fileName) ?? 'Save $fileName';
     bool saved = false;
     String? location;
 
@@ -42,7 +45,7 @@ class DownloadHelper {
     if (!saved && !kIsWeb) {
       try {
         final path = await FilePicker.platform.saveFile(
-          dialogTitle: 'Save $fileName',
+          dialogTitle: dialogTitle,
           fileName: fileName,
           bytes: bytes,
         );
@@ -69,16 +72,17 @@ class DownloadHelper {
     }
 
     if (context.mounted) {
+      final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
       if (saved) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(successMessage ?? 'Downloaded $fileName to $location'),
+            content: Text(successMessage ?? (l10n?.downloadSavedMessage(fileName) ?? 'Downloaded $fileName to $location')),
             backgroundColor: AppConstants.primary,
             duration: const Duration(seconds: 5),
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             action: SnackBarAction(
-              label: 'Share',
+              label: l10n?.downloadShareAction ?? 'Share',
               textColor: Colors.white,
               onPressed: () {
                 Share.shareXFiles(
@@ -92,7 +96,7 @@ class DownloadHelper {
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to save $fileName'),
+            content: Text(l10n?.downloadSaveFailed(fileName) ?? 'Failed to save $fileName'),
             backgroundColor: AppConstants.error,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

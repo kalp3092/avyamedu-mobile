@@ -44,7 +44,7 @@ String _statusLabel(AppLocalizations l10n, String s) {
     case 'rejected':
       return l10n.applicationsDeclined;
     case 'suspended':
-      return 'Suspended';
+      return l10n.orgsStatusSuspended;
     default:
       return l10n.applicationsPending;
   }

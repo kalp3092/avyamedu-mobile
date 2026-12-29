@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../constants.dart';
+import '../l10n/generated/app_localizations.dart';
 
 const _kSubjectColors = {
   'Mathematics': Color(0xFF3525CD),
@@ -42,13 +43,13 @@ class PieSlice {
 class PieChartWidget extends StatefulWidget {
   final List<PieSlice> slices;
   final double size;
-  final String title;
+  final String? title;
 
   const PieChartWidget({
     Key? key,
     required this.slices,
     this.size = 180,
-    this.title = 'Test Distribution',
+    this.title,
   }) : super(key: key);
 
   @override
@@ -107,16 +108,18 @@ class _PieChartWidgetState extends State<PieChartWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    final effectiveTitle = widget.title ?? l10n?.studentDashTestDistribution ?? 'Test Distribution';
     final data = widget.slices.where((s) => s.count > 0).toList();
 
     if (data.isEmpty) {
       return Column(
         children: [
-          if (widget.title.isNotEmpty)
+          if (effectiveTitle.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Text(
-                widget.title,
+                effectiveTitle,
                 style: GoogleFonts.inter(
                   textStyle: const TextStyle(
                     fontSize: 13,
@@ -127,12 +130,12 @@ class _PieChartWidgetState extends State<PieChartWidget> {
                 textAlign: TextAlign.center,
               ),
             ),
-          const SizedBox(
+          SizedBox(
             height: 100,
             child: Center(
               child: Text(
-                'No test results yet',
-                style: TextStyle(
+                l10n?.studentDashNoTestResultsYet ?? 'No test results yet',
+                style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                   color: AppConstants.onSurfaceVariant,
@@ -154,9 +157,9 @@ class _PieChartWidgetState extends State<PieChartWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (widget.title.isNotEmpty) ...[
+        if (effectiveTitle.isNotEmpty) ...[
           Text(
-            widget.title,
+            effectiveTitle,
             style: GoogleFonts.inter(
               textStyle: const TextStyle(
                 fontSize: 13,
@@ -215,7 +218,8 @@ class _PieChartWidgetState extends State<PieChartWidget> {
                             ),
                           ),
                           Text(
-                            '${colored[_heldSliceIndex!].slice.count} test${colored[_heldSliceIndex!].slice.count > 1 ? 's' : ''}',
+                            l10n?.pieChartTestsCount(colored[_heldSliceIndex!].slice.count) ??
+                                '${colored[_heldSliceIndex!].slice.count} test${colored[_heldSliceIndex!].slice.count > 1 ? 's' : ''}',
                             style: GoogleFonts.inter(
                               fontSize: 9,
                               fontWeight: FontWeight.w700,
@@ -232,7 +236,7 @@ class _PieChartWidgetState extends State<PieChartWidget> {
                             ),
                           ),
                           Text(
-                            'TESTS',
+                            l10n?.pieChartTotalTests ?? 'TESTS',
                             style: GoogleFonts.inter(
                               fontSize: 9,
                               fontWeight: FontWeight.w800,
@@ -284,7 +288,7 @@ class _PieChartWidgetState extends State<PieChartWidget> {
                   ),
                 ),
                 Text(
-                  '${c.slice.count} tests',
+                  l10n?.pieChartTestsCount(c.slice.count) ?? '${c.slice.count} tests',
                   style: GoogleFonts.inter(
                     textStyle: TextStyle(
                       fontSize: 11,
@@ -310,7 +314,7 @@ class _PieChartWidgetState extends State<PieChartWidget> {
         }),
         const SizedBox(height: 6),
         Text(
-          'Total: $total tests across ${data.length} subjects',
+          l10n?.pieChartSummary(total, data.length) ?? 'Total: $total tests across ${data.length} subjects',
           style: GoogleFonts.inter(
             textStyle: const TextStyle(
               fontSize: 9.5,

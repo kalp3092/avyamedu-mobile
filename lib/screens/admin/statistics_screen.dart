@@ -627,7 +627,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(name, style: _t(11.5, w: FontWeight.bold)),
-                  Text('Att: ${att.toStringAsFixed(0)}% • Marks: ${score.toStringAsFixed(0)}%',
+                  Text(AppLocalizations.of(context).statsAttMarksSummary(att.toStringAsFixed(0), score.toStringAsFixed(0)),
                       style: _t(10.5, color: AppConstants.onSurfaceVariant)),
                 ],
               ),
@@ -673,7 +673,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(name, style: _t(11.5, w: FontWeight.bold)),
-                  Text('Att: ${att.toStringAsFixed(0)}% • Marks: ${score.toStringAsFixed(0)}%',
+                  Text(AppLocalizations.of(context).statsAttMarksSummary(att.toStringAsFixed(0), score.toStringAsFixed(0)),
                       style: _t(10.5, color: AppConstants.onSurfaceVariant)),
                 ],
               ),
@@ -733,14 +733,14 @@ class _TimelineLineChartState extends State<_TimelineLineChart> {
     }
   }
 
-  String _formatLabel(String raw) {
+  String _formatLabel(String raw, String locale) {
     try {
       if (raw.length == 10) {
         final d = DateTime.parse(raw);
-        return DateFormat('d MMM').format(d);
+        return DateFormat('d MMM', locale).format(d);
       } else if (raw.length == 7) {
         final d = DateTime.parse('$raw-01');
-        return DateFormat('MMM').format(d);
+        return DateFormat('MMM', locale).format(d);
       }
     } catch (_) {}
     return raw;
@@ -751,11 +751,12 @@ class _TimelineLineChartState extends State<_TimelineLineChart> {
     final pts = widget.timeline;
     if (pts.isEmpty) return const SizedBox.shrink();
 
+    final locale = Localizations.localeOf(context).languageCode;
     final selected = _selectedIndex != null && _selectedIndex! < pts.length ? pts[_selectedIndex!] : pts.last;
     final attVal = _d(selected['attendance_rate']);
     final scoreVal = _d(selected['avg_score']);
     final resultsCount = _i(selected['results']);
-    final dateLabel = _formatLabel(selected['label']?.toString() ?? '');
+    final dateLabel = _formatLabel(selected['label']?.toString() ?? '', locale);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -773,13 +774,13 @@ class _TimelineLineChartState extends State<_TimelineLineChart> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Selected: $dateLabel',
+                  Text(AppLocalizations.of(context).statsSelectedDate(dateLabel),
                       style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w800, color: AppConstants.onSurface)),
                   if (resultsCount > 0)
-                    Text('$resultsCount test result${resultsCount == 1 ? '' : 's'} recorded',
+                    Text(AppLocalizations.of(context).statsTestsRecordedCount(resultsCount),
                         style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w600, color: AppConstants.onSurfaceVariant))
                   else
-                    Text('No tests on this date',
+                    Text(AppLocalizations.of(context).statsNoTestsOnDate,
                         style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w600, color: AppConstants.onSurfaceVariant)),
                 ],
               ),
@@ -830,7 +831,7 @@ class _TimelineLineChartState extends State<_TimelineLineChart> {
                   painter: _TimelineChartPainter(
                     timeline: pts,
                     selectedIndex: _selectedIndex,
-                    labels: pts.map((p) => _formatLabel(p['label']?.toString() ?? '')).toList(),
+                    labels: pts.map((p) => _formatLabel(p['label']?.toString() ?? '', locale)).toList(),
                   ),
                 ),
               ),

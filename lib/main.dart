@@ -72,7 +72,24 @@ void main() async {
       child: ValueListenableBuilder<bool>(
         valueListenable: apiService.forceUpdateRequired,
         builder: (context, needsUpdate, _) {
-          if (needsUpdate) return const MaterialApp(home: ForceUpdateScreen(), debugShowCheckedModeBanner: false);
+          if (needsUpdate) {
+            final lang = Provider.of<AuthProvider>(context).currentLanguage;
+            return MaterialApp(
+              home: const ForceUpdateScreen(),
+              debugShowCheckedModeBanner: false,
+              locale: Locale(lang),
+              localizationsDelegates: const [
+                AppLocalizations.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              supportedLocales: const [
+                Locale('en'),
+                Locale('gu'),
+              ],
+            );
+          }
           return const AvyamEduApp();
         },
       ),

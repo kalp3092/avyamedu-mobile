@@ -85,6 +85,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _showProfileSelectionSheet(AuthProvider authProvider) {
+    final l10n = AppLocalizations.of(context);
     final profiles = List<Map<String, dynamic>>.from(authProvider.pendingProfiles);
     final hasNonStudent = profiles.any((p) => (p['role']?.toString() ?? 'student') != 'student');
     showModalBottomSheet(
@@ -116,14 +117,14 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
                 Text(
-                  hasNonStudent ? 'Choose Account Role' : 'Select Student Profile',
+                  hasNonStudent ? l10n.loginChooseRoleTitle : l10n.loginSelectStudentTitle,
                   style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: AppConstants.onSurface),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   hasNonStudent
-                      ? 'Multiple roles are linked to these credentials. Select how you want to continue:'
-                      : 'Multiple students are registered under this mobile number. Select a profile to continue:',
+                      ? l10n.loginMultiRoleSubtitle
+                      : l10n.loginMultiStudentSubtitle,
                   style: GoogleFonts.inter(fontSize: 13, color: AppConstants.onSurfaceVariant),
                 ),
                 const SizedBox(height: 16),
@@ -131,27 +132,27 @@ class _LoginScreenState extends State<LoginScreen> {
                   final role = p['role']?.toString() ?? 'student';
                   final name = p['full_name'] ?? '${p['first_name'] ?? ''} ${p['last_name'] ?? ''}'.trim();
                   final roleLabel = role == 'admin'
-                      ? 'Admin'
+                      ? l10n.settingsRoleAdmin
                       : role == 'teacher'
-                          ? 'Teacher'
+                          ? l10n.settingsRoleTeacher
                           : role == 'superadmin'
-                              ? 'Superadmin'
-                              : 'Student';
+                              ? l10n.settingsRoleSuperadmin
+                              : l10n.settingsRoleStudent;
 
                   String subtitle;
                   if (role == 'admin') {
-                    subtitle = p['org_name']?.toString() ?? 'Organization Administration';
+                    subtitle = p['org_name']?.toString() ?? l10n.settingsRoleAdmin;
                   } else if (role == 'teacher') {
                     final subjects = (p['subjects'] as List?)?.join(', ') ?? '';
                     final classes = (p['assigned_classes'] as List?)?.join(', ') ?? '';
                     final parts = [subjects, classes].where((s) => s.isNotEmpty).toList();
-                    subtitle = parts.isNotEmpty ? parts.join(' • ') : (p['org_name']?.toString() ?? 'Faculty Portal');
+                    subtitle = parts.isNotEmpty ? parts.join(' • ') : (p['org_name']?.toString() ?? l10n.settingsRoleTeacher);
                   } else {
                     final grade = p['grade']?.toString() ?? '';
                     final sec = p['section']?.toString() ?? '';
                     final roll = p['roll_number']?.toString() ?? '';
-                    final classText = grade.isNotEmpty ? 'Class $grade${sec.isNotEmpty ? '-$sec' : ''}' : 'Student';
-                    subtitle = roll.isNotEmpty ? '$classText • Roll $roll' : classText;
+                    final classText = grade.isNotEmpty ? l10n.settingsClassLabel('$grade${sec.isNotEmpty ? '-$sec' : ''}') : l10n.settingsRoleStudent;
+                    subtitle = roll.isNotEmpty ? '$classText • ${l10n.resultsRollLabel(roll)}' : classText;
                   }
 
                   final badgeBg = role == 'teacher' ? AppConstants.secondary.withValues(alpha: 0.12) : AppConstants.primaryContainer;
@@ -174,7 +175,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           _navigateForRole(authProvider.user?.role);
                         } else {
                           setState(() {
-                            _errorMessage = authProvider.lastError ?? 'Login failed';
+                            _errorMessage = authProvider.lastError ?? l10n.authLoginFailed;
                           });
                         }
                       },

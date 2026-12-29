@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../constants.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
@@ -135,7 +134,7 @@ class _TeacherTestsScreenState extends State<TeacherTestsScreen> {
                   ),
                 ),
                 Text(
-                  isQuestionPaper ? 'Upload Question Paper' : 'Upload Answer Key',
+                  isQuestionPaper ? AppLocalizations.of(context).teacherTestsUploadQuestionPaper : AppLocalizations.of(context).teacherTestsUploadAnswerKey,
                   style: GoogleFonts.inter(
                     textStyle: const TextStyle(
                       fontSize: 15,
@@ -155,12 +154,8 @@ class _TeacherTestsScreenState extends State<TeacherTestsScreen> {
                     child: const Icon(Icons.folder_open_rounded, color: AppConstants.primary),
                   ),
                   title: Text(
-                    'Internal Storage',
-                    style: GoogleFonts.inter(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Text(
-                    'Choose PDF, Word doc, or image file from storage',
-                    style: GoogleFonts.inter(fontSize: 12, color: AppConstants.onSurfaceVariant),
+                    AppLocalizations.of(context).teacherTestsChooseFromStorage,
+                    style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13),
                   ),
                   onTap: () {
                     Navigator.pop(ctx);
@@ -178,11 +173,11 @@ class _TeacherTestsScreenState extends State<TeacherTestsScreen> {
                     child: const Icon(Icons.camera_alt_rounded, color: AppConstants.primary),
                   ),
                   title: Text(
-                    'Take from Camera Directly',
+                    AppLocalizations.of(context).teacherTestsTakeCamera,
                     style: GoogleFonts.inter(fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
-                    'Capture document or page photo using camera',
+                    AppLocalizations.of(context).teacherTestsCaptureCamera,
                     style: GoogleFonts.inter(fontSize: 12, color: AppConstants.onSurfaceVariant),
                   ),
                   onTap: () {
@@ -227,7 +222,7 @@ class _TeacherTestsScreenState extends State<TeacherTestsScreen> {
       print('Camera pick error: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not open camera. Please check permissions.')),
+          SnackBar(content: Text(AppLocalizations.of(context).cameraOpenFailed)),
         );
       }
     }
@@ -240,8 +235,8 @@ class _TeacherTestsScreenState extends State<TeacherTestsScreen> {
       if (picked.size > AppConstants.maxUploadBytes || (picked.bytes != null && picked.bytes!.length > AppConstants.maxUploadBytes)) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('File exceeds 2 MB limit. Please select a smaller or compressed document.'),
+            SnackBar(
+              content: Text(AppLocalizations.of(context).fileLimitExceeded),
               backgroundColor: AppConstants.error,
             ),
           );
@@ -334,13 +329,13 @@ class _TeacherTestsScreenState extends State<TeacherTestsScreen> {
       final launched = await apiService.launchAttachmentUrl(full);
       if (!launched && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not open document')),
+          SnackBar(content: Text(AppLocalizations.of(context).docOpenFailed)),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not open document: $e')),
+          SnackBar(content: Text(AppLocalizations.of(context).docOpenFailed)),
         );
       }
     }

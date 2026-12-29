@@ -5,7 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../constants.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../services/api_service.dart';
+import '../../widgets/language_toggle.dart';
 
 class EditOrganizationScreen extends StatefulWidget {
   final Map<String, dynamic> org;
@@ -157,36 +159,37 @@ class _EditOrganizationScreenState extends State<EditOrganizationScreen> {
     await Clipboard.setData(ClipboardData(text: _adminPasswordCtrl.text));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Admin password copied to clipboard'),
-        duration: Duration(seconds: 2),
+      SnackBar(
+        content: Text(AppLocalizations.of(context).editOrgPasswordCopied),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
 
   Future<bool> _confirmDiscard() async {
     if (!_hasChanges || _saving) return true;
+    final l10n = AppLocalizations.of(context);
     final discard = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppConstants.surfaceContainerLowest,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
-          'Discard changes?',
+          l10n.editOrgDiscardTitle,
           style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 17, color: AppConstants.onSurface),
         ),
         content: Text(
-          'You have unsaved edits to this organization. Leaving now will discard them.',
+          l10n.editOrgDiscardBody,
           style: GoogleFonts.inter(fontSize: 13.5, height: 1.45, color: AppConstants.onSurfaceVariant),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Keep editing', style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: AppConstants.onSurface)),
+            child: Text(l10n.editOrgKeepEditing, style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: AppConstants.onSurface)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Discard', style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: AppConstants.error)),
+            child: Text(l10n.editOrgDiscard, style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: AppConstants.error)),
           ),
         ],
       ),
@@ -245,12 +248,13 @@ class _EditOrganizationScreenState extends State<EditOrganizationScreen> {
       if (!mounted) return;
 
       if (res.statusCode == 200) {
+        final l10n = AppLocalizations.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
               _adminPasswordCtrl.text.isNotEmpty
-                  ? 'Organization & admin password updated'
-                  : 'Organization updated',
+                  ? l10n.editOrgAndPasswordUpdated
+                  : l10n.editOrgUpdated,
             ),
           ),
         );
@@ -258,7 +262,7 @@ class _EditOrganizationScreenState extends State<EditOrganizationScreen> {
         return;
       }
 
-      String msg = 'Failed to update organization.';
+      String msg = AppLocalizations.of(context).applicationsActionFailed;
       try {
         final decoded = jsonDecode(res.body);
         msg = (decoded['detail'] ?? decoded['error'] ?? msg).toString();
@@ -270,7 +274,7 @@ class _EditOrganizationScreenState extends State<EditOrganizationScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _serverError = 'Network error. Please check your connection and try again.';
+        _serverError = AppLocalizations.of(context).commonNetworkError;
         _saving = false;
       });
     }
@@ -409,12 +413,17 @@ class _EditOrganizationScreenState extends State<EditOrganizationScreen> {
     );
   }
 
-  Widget _buildPlanSelector() {
+  Widget _buildPlanSelector(AppLocalizations l10n) {
+    final planLabels = {
+      'free': l10n.addOrgPlanFree,
+      'standard': l10n.addOrgPlanStandard,
+      'enterprise': l10n.addOrgPlanEnterprise,
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Subscription Plan',
+          l10n.editOrgSubscriptionPlan,
           style: GoogleFonts.inter(
             fontSize: 12,
             fontWeight: FontWeight.w700,
@@ -425,7 +434,7 @@ class _EditOrganizationScreenState extends State<EditOrganizationScreen> {
         Row(
           children: _plans.map((p) {
             final value = p.$1;
-            final label = p.$2;
+            final label = planLabels[value] ?? p.$2;
             final selected = _selectedPlan == value;
             return Expanded(
               child: Padding(
@@ -479,7 +488,8 @@ class _EditOrganizationScreenState extends State<EditOrganizationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final orgName = widget.org['name']?.toString() ?? 'Organization';
+    final l10n = AppLocalizations.of(context);
+    final orgName = widget.org['name']?.toString() ?? l10n.orgsTitle;
     final adminLabel = _activeAdminDisplay;
 
     return PopScope(
@@ -511,7 +521,7 @@ class _EditOrganizationScreenState extends State<EditOrganizationScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Edit Organization',
+                l10n.editOrgTitle,
                 style: GoogleFonts.inter(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
@@ -535,7 +545,7 @@ class _EditOrganizationScreenState extends State<EditOrganizationScreen> {
               TextButton(
                 onPressed: _resetForm,
                 child: Text(
-                  'Reset',
+                  l10n.editOrgReset,
                   style: GoogleFonts.inter(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -543,7 +553,7 @@ class _EditOrganizationScreenState extends State<EditOrganizationScreen> {
                   ),
                 ),
               ),
-            const SizedBox(width: 4),
+            const LanguageToggle(),
           ],
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(1),
@@ -593,34 +603,34 @@ class _EditOrganizationScreenState extends State<EditOrganizationScreen> {
                       _sectionCard(
                         icon: Icons.apartment_rounded,
                         iconColor: AppConstants.primary,
-                        title: 'Organization Profile',
-                        subtitle: 'Core identity and subscription tier',
+                        title: l10n.editOrgProfileSection,
+                        subtitle: l10n.editOrgProfileSubtitle,
                         children: [
                           TextFormField(
                             controller: _nameCtrl,
                             textCapitalization: TextCapitalization.words,
                             style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: AppConstants.onSurface),
                             decoration: _fieldDecoration(
-                              label: 'Organization Name *',
-                              hint: 'e.g. Sunrise Public School',
+                              label: l10n.addOrgNameLabel,
+                              hint: l10n.editOrgNameHint,
                               prefixIcon: Icons.business_rounded,
                             ),
                             validator: (v) {
                               if (v == null || v.trim().isEmpty) {
-                                return 'Organization name is required';
+                                return l10n.editOrgNameRequired;
                               }
                               return null;
                             },
                           ),
                           const SizedBox(height: 16),
-                          _buildPlanSelector(),
+                          _buildPlanSelector(l10n),
                           const SizedBox(height: 16),
                           TextFormField(
                             controller: _websiteCtrl,
                             keyboardType: TextInputType.url,
                             style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w500, color: AppConstants.onSurface),
                             decoration: _fieldDecoration(
-                              label: 'Website URL',
+                              label: l10n.editOrgWebsiteLabel,
                               hint: 'https://school.edu',
                               prefixIcon: Icons.language_rounded,
                             ),
@@ -632,16 +642,16 @@ class _EditOrganizationScreenState extends State<EditOrganizationScreen> {
                       _sectionCard(
                         icon: Icons.contact_mail_rounded,
                         iconColor: AppConstants.secondary,
-                        title: 'Owner & Contact',
-                        subtitle: 'Primary point of contact and billing details',
+                        title: l10n.editOrgOwnerSection,
+                        subtitle: l10n.editOrgOwnerSubtitle,
                         children: [
                           TextFormField(
                             controller: _ownerNameCtrl,
                             textCapitalization: TextCapitalization.words,
                             style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w500, color: AppConstants.onSurface),
                             decoration: _fieldDecoration(
-                              label: 'Owner Name',
-                              hint: 'Full name',
+                              label: l10n.editOrgOwnerNameLabel,
+                              hint: l10n.editOrgOwnerNameLabel,
                               prefixIcon: Icons.person_outline_rounded,
                             ),
                           ),
@@ -651,7 +661,7 @@ class _EditOrganizationScreenState extends State<EditOrganizationScreen> {
                             keyboardType: TextInputType.phone,
                             style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w500, color: AppConstants.onSurface),
                             decoration: _fieldDecoration(
-                              label: 'Owner Phone',
+                              label: l10n.editOrgOwnerPhoneLabel,
                               hint: '+91 98765 43210',
                               prefixIcon: Icons.phone_outlined,
                             ),
@@ -662,14 +672,14 @@ class _EditOrganizationScreenState extends State<EditOrganizationScreen> {
                             keyboardType: TextInputType.emailAddress,
                             style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w500, color: AppConstants.onSurface),
                             decoration: _fieldDecoration(
-                              label: 'Contact Email',
+                              label: l10n.editOrgContactEmailLabel,
                               hint: 'office@school.edu',
                               prefixIcon: Icons.mail_outline_rounded,
                             ),
                             validator: (v) {
                               final trimmed = v?.trim() ?? '';
                               if (trimmed.isNotEmpty && !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$').hasMatch(trimmed)) {
-                                return 'Enter a valid email address';
+                                return l10n.applyEmailInvalid;
                               }
                               return null;
                             },
@@ -680,8 +690,8 @@ class _EditOrganizationScreenState extends State<EditOrganizationScreen> {
                             keyboardType: TextInputType.phone,
                             style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w500, color: AppConstants.onSurface),
                             decoration: _fieldDecoration(
-                              label: 'Contact Phone',
-                              hint: 'Office phone number',
+                              label: l10n.editOrgContactPhoneLabel,
+                              hint: l10n.editOrgContactPhoneLabel,
                               prefixIcon: Icons.call_outlined,
                             ),
                           ),
@@ -692,8 +702,8 @@ class _EditOrganizationScreenState extends State<EditOrganizationScreen> {
                       _sectionCard(
                         icon: Icons.location_on_rounded,
                         iconColor: AppConstants.amber,
-                        title: 'Location',
-                        subtitle: 'Campus street address and region',
+                        title: l10n.editOrgLocationSection,
+                        subtitle: l10n.editOrgLocationSubtitle,
                         children: [
                           TextFormField(
                             controller: _addressCtrl,
@@ -702,8 +712,8 @@ class _EditOrganizationScreenState extends State<EditOrganizationScreen> {
                             textCapitalization: TextCapitalization.sentences,
                             style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w500, color: AppConstants.onSurface),
                             decoration: _fieldDecoration(
-                              label: 'Street Address',
-                              hint: 'Building, street, landmark',
+                              label: l10n.editOrgStreetAddressLabel,
+                              hint: l10n.editOrgStreetAddressHint,
                               prefixIcon: Icons.home_work_outlined,
                             ),
                           ),
@@ -717,8 +727,8 @@ class _EditOrganizationScreenState extends State<EditOrganizationScreen> {
                                   textCapitalization: TextCapitalization.words,
                                   style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w500, color: AppConstants.onSurface),
                                   decoration: _fieldDecoration(
-                                    label: 'City',
-                                    hint: 'City',
+                                    label: l10n.applyCity,
+                                    hint: l10n.applyCity,
                                   ),
                                 ),
                               ),
@@ -729,8 +739,8 @@ class _EditOrganizationScreenState extends State<EditOrganizationScreen> {
                                   textCapitalization: TextCapitalization.words,
                                   style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w500, color: AppConstants.onSurface),
                                   decoration: _fieldDecoration(
-                                    label: 'State',
-                                    hint: 'State',
+                                    label: l10n.applyState,
+                                    hint: l10n.applyState,
                                   ),
                                 ),
                               ),
@@ -743,14 +753,14 @@ class _EditOrganizationScreenState extends State<EditOrganizationScreen> {
                       _sectionCard(
                         icon: Icons.admin_panel_settings_rounded,
                         iconColor: AppConstants.primary,
-                        title: 'Admin Access & Security',
-                        subtitle: 'Reset the organization admin login password',
+                        title: l10n.editOrgAdminSection,
+                        subtitle: l10n.editOrgAdminSubtitle,
                         children: [
                           if (widget.admins.length > 1) ...[
                             DropdownButtonFormField<String>(
                               initialValue: _selectedAdminId,
                               decoration: _fieldDecoration(
-                                label: 'Admin Account',
+                                label: l10n.editOrgAdminAccountLabel,
                                 prefixIcon: Icons.shield_outlined,
                               ),
                               items: widget.admins.map((a) {
@@ -804,21 +814,21 @@ class _EditOrganizationScreenState extends State<EditOrganizationScreen> {
                             obscureText: _obscurePassword,
                             style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: AppConstants.onSurface),
                             decoration: _fieldDecoration(
-                              label: 'New Admin Password',
-                              hint: 'Minimum 8 characters',
-                              helper: 'Leave blank to keep the current password unchanged.',
+                              label: l10n.editOrgNewAdminPasswordLabel,
+                              hint: l10n.applyPasswordShort,
+                              helper: l10n.editOrgPasswordHelper,
                               prefixIcon: Icons.lock_outline_rounded,
                               suffixIcon: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   if (_adminPasswordCtrl.text.isNotEmpty)
                                     IconButton(
-                                      tooltip: 'Copy password',
+                                      tooltip: l10n.editOrgCopyPassword,
                                       icon: const Icon(Icons.copy_rounded, size: 18, color: AppConstants.onSurfaceVariant),
                                       onPressed: _copyPassword,
                                     ),
                                   IconButton(
-                                    tooltip: _obscurePassword ? 'Show password' : 'Hide password',
+                                    tooltip: _obscurePassword ? l10n.settingsShowPassword : l10n.settingsHidePassword,
                                     icon: Icon(
                                       _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
                                       size: 19,
@@ -831,7 +841,7 @@ class _EditOrganizationScreenState extends State<EditOrganizationScreen> {
                             ),
                             validator: (v) {
                               if (v != null && v.isNotEmpty && v.length < 8) {
-                                return 'Password must be at least 8 characters';
+                                return l10n.applyPasswordShort;
                               }
                               return null;
                             },
@@ -849,7 +859,7 @@ class _EditOrganizationScreenState extends State<EditOrganizationScreen> {
                               ),
                               icon: const Icon(Icons.auto_fix_high_rounded, size: 16),
                               label: Text(
-                                'Generate strong password',
+                                l10n.editOrgGenerateStrongPassword,
                                 style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700),
                               ),
                             ),
@@ -892,7 +902,7 @@ class _EditOrganizationScreenState extends State<EditOrganizationScreen> {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
                         child: Text(
-                          'Cancel',
+                          l10n.commonCancel,
                           style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700),
                         ),
                       ),
@@ -918,7 +928,7 @@ class _EditOrganizationScreenState extends State<EditOrganizationScreen> {
                                 child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white),
                               )
                             : Text(
-                                'Save Changes',
+                                l10n.settingsOrgSaveChanges,
                                 style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w800),
                               ),
                       ),

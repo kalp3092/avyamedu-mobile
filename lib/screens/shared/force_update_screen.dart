@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../constants.dart';
+import '../../l10n/generated/app_localizations.dart';
 
 // Shown when the backend returns 426 — the installed app version is too old
 // and must be updated before it can talk to the new API.
@@ -21,6 +22,7 @@ class ForceUpdateScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppConstants.background,
       body: SafeArea(
@@ -33,7 +35,7 @@ class ForceUpdateScreen extends StatelessWidget {
               const Icon(Icons.system_update_rounded, size: 80, color: AppConstants.primary),
               const SizedBox(height: 32),
               Text(
-                'Update Required',
+                l10n.forceUpdateTitle,
                 textAlign: TextAlign.center,
                 style: GoogleFonts.inter(
                   textStyle: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppConstants.onSurface),
@@ -41,7 +43,7 @@ class ForceUpdateScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'A newer version of the app is available. Please update to continue using Avyam Edu.',
+                l10n.forceUpdateBody,
                 textAlign: TextAlign.center,
                 style: GoogleFonts.inter(
                   textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: AppConstants.onSurfaceVariant, height: 1.5),
@@ -49,7 +51,7 @@ class ForceUpdateScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'Current version: ${AppConstants.appVersion}',
+                l10n.forceUpdateVersion(AppConstants.appVersion),
                 textAlign: TextAlign.center,
                 style: GoogleFonts.inter(
                   textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppConstants.onSurfaceVariant),
@@ -59,7 +61,7 @@ class ForceUpdateScreen extends StatelessWidget {
               ElevatedButton.icon(
                 onPressed: _openPlayStore,
                 icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                label: const Text('Update on Play Store'),
+                label: Text(l10n.forceUpdateButton),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppConstants.primary,
                   foregroundColor: Colors.white,

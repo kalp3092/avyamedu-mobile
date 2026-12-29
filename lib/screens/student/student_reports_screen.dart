@@ -130,7 +130,7 @@ class _StudentReportsScreenState extends State<StudentReportsScreen> {
     await exportReportPdf(
       context: context,
       title: l10n.reportsDetailedAttendanceReportTitle,
-      subtitle: '$name — ${dmyDate(_effectiveStart)} to ${dmyDate(_rangeEnd)}',
+      subtitle: '$name — ${l10n.reportsDateRange(dmyDate(_effectiveStart), dmyDate(_rangeEnd))}',
       summary: {
         l10n.reportsTotalDays: '${stats.schoolDays}',
         l10n.reportsPresentDays: '${stats.present}',
@@ -149,15 +149,18 @@ class _StudentReportsScreenState extends State<StudentReportsScreen> {
   }
 
   Future<void> _exportCsv(dynamic user, ReportStats stats, List<MonthBreakdown> breakdown, List<IndividualTestRow> testRows) async {
-    final name = user?.fullName ?? AppLocalizations.of(context).studentDashStudentFallback;
+    final l10n = AppLocalizations.of(context);
+    final langCode = Localizations.localeOf(context).languageCode;
+    final name = user?.fullName ?? l10n.studentDashStudentFallback;
     final content = buildIndividualReportCsv(
       name: name,
-      phone: user?.phone ?? AppLocalizations.of(context).settingsNotProvided,
+      phone: user?.phone ?? l10n.settingsNotProvided,
       stats: stats,
       start: _effectiveStart,
       end: _rangeEnd,
       breakdown: breakdown,
       testRows: testRows,
+      langCode: langCode,
     );
     await exportReportCsv(context, filename: 'attendance_report_${name.toString().replaceAll(' ', '_')}.csv', csvContent: content);
   }
@@ -166,8 +169,9 @@ class _StudentReportsScreenState extends State<StudentReportsScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final user = Provider.of<AuthProvider>(context).user;
+    final langCode = Localizations.localeOf(context).languageCode;
     final stats = computeReportStats(_attendance, _effectiveStart, _rangeEnd);
-    final breakdown = getMonthlyBreakdown(stats.dateStatusMap, _effectiveStart, _rangeEnd);
+    final breakdown = getMonthlyBreakdown(stats.dateStatusMap, _effectiveStart, _rangeEnd, langCode: langCode);
     final testRows = mapIndividualTestRows(_results);
     final subjectOptions = (user?.subjects as List?)?.map((s) => s.toString()).toList() ?? <String>[];
 
@@ -279,7 +283,7 @@ class _StudentReportsScreenState extends State<StudentReportsScreen> {
             const SizedBox(height: AppConstants.spaceMd),
           ],
           ReportPeriodFilter(
-            presets: kDatePresets,
+            presets: localizedDatePresets(l10n),
             selectedPreset: _preset,
             onPresetChanged: _applyPreset,
             startDate: _rangeStart,

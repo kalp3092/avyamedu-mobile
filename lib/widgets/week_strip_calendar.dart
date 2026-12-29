@@ -2,10 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../constants.dart';
 
-const _dayLabels = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-const _monthNames = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
+const _dayLabelsEn = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+const _dayLabelsGu = ['રવિ', 'સોમ', 'મંગળ', 'બુધ', 'ગુરુ', 'શુક્ર', 'શનિ'];
+const _monthNamesEn = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+];
+const _monthNamesGu = [
+  'જાન્યુ', 'ફેબ્રુ', 'માર્ચ', 'એપ્રિલ', 'મે', 'જૂન',
+  'જુલાઈ', 'ઓગસ્ટ', 'સપ્ટે', 'ઓક્ટો', 'નવે', 'ડિસે'
 ];
 
 bool _isSameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
@@ -37,19 +42,22 @@ class WeekStripCalendar extends StatelessWidget {
     this.compact = false,
   });
 
-  String _rangeLabel(List<DateTime> week) {
+  String _rangeLabel(List<DateTime> week, String langCode) {
     final start = week.first;
     final end = week.last;
+    final months = langCode == 'gu' ? _monthNamesGu : _monthNamesEn;
     if (start.month == end.month) {
-      return '${_monthNames[start.month - 1].substring(0, 3)} ${start.day} - ${end.day}, ${end.year}';
+      return '${months[start.month - 1]} ${start.day} - ${end.day}, ${end.year}';
     }
-    return '${_monthNames[start.month - 1].substring(0, 3)} ${start.day} - ${_monthNames[end.month - 1].substring(0, 3)} ${end.day}, ${end.year}';
+    return '${months[start.month - 1]} ${start.day} - ${months[end.month - 1]} ${end.day}, ${end.year}';
   }
 
   @override
   Widget build(BuildContext context) {
     final week = weekDaysFor(selectedDate);
     final today = DateTime.now();
+    final langCode = Localizations.localeOf(context).languageCode;
+    final dayLabels = langCode == 'gu' ? _dayLabelsGu : _dayLabelsEn;
 
     final outerPadding = compact ? AppConstants.spaceMd / 2 : AppConstants.spaceMd;
     final headerGap = compact ? AppConstants.spaceSm / 2 : AppConstants.spaceSm;
@@ -72,7 +80,7 @@ class WeekStripCalendar extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                _rangeLabel(week),
+                _rangeLabel(week, langCode),
                 style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppConstants.onSurface, letterSpacing: 0.2)),
               ),
               Row(
@@ -118,7 +126,7 @@ class WeekStripCalendar extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            _dayLabels[day.weekday % 7],
+                            dayLabels[day.weekday % 7],
                             style: GoogleFonts.inter(textStyle: TextStyle(fontSize: dayLabelSize, fontWeight: FontWeight.w800, color: isSelected ? Colors.white70 : AppConstants.outline)),
                           ),
                           SizedBox(height: innerGap),

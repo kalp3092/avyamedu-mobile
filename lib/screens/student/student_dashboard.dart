@@ -9,6 +9,8 @@ import '../../constants.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/cache_service.dart';
+import '../../utils/notification_l10n.dart';
+import '../../widgets/absence_details_sheet.dart';
 import '../../widgets/greeting_header.dart';
 import '../../widgets/hero_banner.dart';
 import '../../widgets/section_header.dart';
@@ -41,8 +43,12 @@ class _StudentDashboardState extends State<StudentDashboard> {
   double _attendancePct = 0;
   double _avgScore = 0;
   int _totalTests = 0;
+  int _absentDistinctDays = 0;
   int _unreadCount = 0;
   bool _isLoading = false;
+
+  List<Map<String, dynamic>> _todayAbsences = [];
+  List<Map<String, dynamic>> _teacherRemarks = [];
 
   Map<String, dynamic> _attendancePoints = {'total_attendance_points': 0, 'current_streak': 0};
   Map<String, dynamic> _testPoints = {'total_test_points': 0, 'test_count': 0, 'breakdown': []};
@@ -116,49 +122,114 @@ class _StudentDashboardState extends State<StudentDashboard> {
       }
     }
     _fetchDashboardData();
-    _checkTodayAbsence();
+    _fetchTodayAbsences(showOneTimePopup: true);
+    _fetchTeacherRemarks();
     _chartTimer = Timer.periodic(const Duration(seconds: 6), (_) {
       if (mounted) setState(() => _chartIndex++);
     });
     // Only live while this screen is mounted — attendance pop-ups are
     // specifically a home-screen thing, not shown from every other screen.
     _attendancePushSub = FirebaseMessaging.onMessage.listen((message) {
-      if (mounted && message.data['type'] == 'attendance') {
+      if (!mounted) return;
+      final type = message.data['type']?.toString();
+      if (type == 'attendance') {
         _showAttendancePopup(message.notification?.title, message.notification?.body, message.data['status']?.toString());
+        _fetchTodayAbsences();
+        _fetchDashboardData();
+      } else if (type == 'complaint') {
+        _fetchTeacherRemarks();
       }
     });
   }
 
-  // Catches the case a live push can't: attendance was marked absent before
-  // the student ever opened the app today (app was closed/backgrounded when
-  // it happened, or attendance was taken before they logged in at all).
-  // Shown at most once per day per student.
-  Future<void> _checkTodayAbsence() async {
+  Future<void> _fetchTodayAbsences({bool showOneTimePopup = false}) async {
     final user = Provider.of<AuthProvider>(context, listen: false).user;
     if (user == null) return;
     final today = DateTime.now();
     final todayStr = '${today.year.toString().padLeft(4, '0')}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
-    final prefsKey = 'absent_popup_shown_${user.id}_$todayStr';
-
-    final prefs = await SharedPreferences.getInstance();
-    if (prefs.getString(prefsKey) == todayStr) return;
 
     final apiService = Provider.of<ApiService>(context, listen: false);
     try {
       final res = await apiService.get('/attendance', params: {'student_id': user.id, 'date': todayStr});
       if (res.statusCode != 200) return;
-      final List records = jsonDecode(res.body);
-      final absences = records.where((r) => r['status'] == 'absent').toList();
-      if (absences.isEmpty) return;
+      final decoded = jsonDecode(res.body);
+      if (decoded is! List) return;
+      final absences = decoded
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .where((r) => (r['status']?.toString().toLowerCase() ?? '') == 'absent')
+          .toList();
 
-      await prefs.setString(prefsKey, todayStr);
-      if (!mounted) return;
+      if (mounted) {
+        setState(() => _todayAbsences = absences);
+      }
 
-      final l10n = AppLocalizations.of(context);
-      final details = absences.map((r) => '${r['subject'] ?? l10n.studentDashAbsenceDefaultSubject} (Class ${r['grade'] ?? ''}-${r['section'] ?? ''})').join(', ');
-      _showAttendancePopup(l10n.studentDashAbsenceAlertTitle, l10n.studentDashAbsenceMessage(details), 'absent');
+      if (showOneTimePopup && absences.isNotEmpty) {
+        final prefsKey = 'absent_popup_shown_${user.id}_$todayStr';
+        final prefs = await SharedPreferences.getInstance();
+        if (prefs.getString(prefsKey) != todayStr) {
+          await prefs.setString(prefsKey, todayStr);
+          if (!mounted) return;
+          final l10n = AppLocalizations.of(context);
+          final details = absences.map((r) => '${r['subject'] ?? l10n.studentDashAbsenceDefaultSubject} (${l10n.settingsClassLabel('${r['grade'] ?? ''}-${r['section'] ?? ''}')})').join(', ');
+          _showAttendancePopup(l10n.studentDashAbsenceAlertTitle, l10n.studentDashAbsenceMessage(details), 'absent');
+        }
+      }
     } catch (e) {
       print('Failed to check today\'s attendance: $e');
+    }
+  }
+
+  Future<void> _fetchTeacherRemarks() async {
+    final user = Provider.of<AuthProvider>(context, listen: false).user;
+    if (user == null) return;
+    final apiService = Provider.of<ApiService>(context, listen: false);
+    final combined = <Map<String, dynamic>>[];
+
+    try {
+      final compRes = await apiService.get('/attendance/complaints/my');
+      if (compRes.statusCode == 200) {
+        final decoded = jsonDecode(compRes.body);
+        if (decoded is List) {
+          for (final item in decoded.whereType<Map>()) {
+            combined.add({
+              ...Map<String, dynamic>.from(item),
+              'source': 'complaint',
+            });
+          }
+        }
+      }
+    } catch (e) {
+      print('Failed to load teacher complaints: $e');
+    }
+
+    try {
+      final resRes = await apiService.get('/results', params: {'student_id': user.id});
+      if (resRes.statusCode == 200) {
+        final decoded = jsonDecode(resRes.body);
+        if (decoded is List) {
+          for (final item in decoded.whereType<Map>()) {
+            final remark = item['remarks']?.toString().trim() ?? '';
+            if (remark.isNotEmpty) {
+              combined.add({
+                'date': item['test_date']?.toString() ?? '',
+                'subject': item['subject']?.toString() ?? '',
+                'teacher_name': item['teacher_name']?.toString() ?? '',
+                'complaint_type': item['test_title']?.toString() ?? '',
+                'complaint_text': 'Custom: $remark',
+                'source': 'result',
+              });
+            }
+          }
+        }
+      }
+    } catch (e) {
+      print('Failed to load result remarks: $e');
+    }
+
+    combined.sort((a, b) => (b['date'] ?? '').toString().compareTo((a['date'] ?? '').toString()));
+    if (mounted) {
+      setState(() => _teacherRemarks = combined);
     }
   }
 
@@ -219,6 +290,8 @@ class _StudentDashboardState extends State<StudentDashboard> {
     _attendancePct = ((data['attendance_percentage'] ?? 0) as num).toDouble();
     _avgScore = ((data['average_score'] ?? 0) as num).toDouble();
     _totalTests = data['total_tests'] is int ? data['total_tests'] : (data['total_tests'] as num?)?.toInt() ?? 0;
+    final rawAbsentDays = data['absent_distinct_days'] ?? data['absent_days'] ?? 0;
+    _absentDistinctDays = rawAbsentDays is int ? rawAbsentDays : (rawAbsentDays as num?)?.toInt() ?? 0;
     _attendancePoints = data['attendance_points'] != null ? Map<String, dynamic>.from(data['attendance_points']) : _attendancePoints;
     _testPoints = data['test_points'] != null ? Map<String, dynamic>.from(data['test_points']) : _testPoints;
     _totalPoints = data['total_points'] is int ? data['total_points'] : (data['total_points'] as num?)?.round() ?? 0;
@@ -332,6 +405,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
     final authProvider = Provider.of<AuthProvider>(context);
     final user = authProvider.user;
     final l10n = AppLocalizations.of(context);
+    final langCode = authProvider.currentLanguage;
 
     return Scaffold(
       key: _scaffoldKey,
@@ -347,6 +421,8 @@ class _StudentDashboardState extends State<StudentDashboard> {
             await Future.wait([
               authProvider.refreshProfile(),
               _fetchDashboardData(),
+              _fetchTodayAbsences(),
+              _fetchTeacherRemarks(),
             ]);
           },
           color: AppConstants.primary,
@@ -381,6 +457,10 @@ class _StudentDashboardState extends State<StudentDashboard> {
                     ),
                   ),
                 ],
+                if (_todayAbsences.isNotEmpty) ...[
+                  const SizedBox(height: AppConstants.spaceMd),
+                  _buildAbsentTodayAlert(l10n, user, langCode),
+                ],
                 const SizedBox(height: AppConstants.spaceLg),
 
                 HeroBanner(
@@ -405,6 +485,14 @@ class _StudentDashboardState extends State<StudentDashboard> {
                     StatCard(icon: Icons.local_fire_department, color: AppConstants.amber, value: '$_streakDays', label: l10n.studentDashDayStreak, onTap: () => _openScreen(const StudentAchievementsScreen())),
                   ],
                 ),
+                const SizedBox(height: AppConstants.spaceMd),
+                StatCard(
+                  icon: Icons.event_busy_rounded,
+                  color: AppConstants.error,
+                  value: '$_absentDistinctDays',
+                  label: '${l10n.attendanceDaysAbsent} • ${l10n.studentDashTapForDetails}',
+                  onTap: user != null ? () => showAbsenceDetailsSheet(context, studentId: user.id) : null,
+                ),
                 const SizedBox(height: AppConstants.spaceLg),
 
                 // Chart carousel — cycles attendance → performance → subject mastery
@@ -423,7 +511,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
                             ? l10n.studentDashWeeklyConsistency
                             : _activeChart == 'performance'
                                 ? l10n.studentDashPerformanceTrend
-                                : 'Subject Mastery',
+                                : l10n.studentDashSubjectMastery,
                         style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppConstants.onSurface)),
                       ),
                       const SizedBox(height: AppConstants.spaceMd),
@@ -436,7 +524,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
                                   DonutChart(
                                     percentage: _attendancePct,
                                     size: 110,
-                                    label: 'Attd.',
+                                    label: l10n.studentDashAttendanceShort,
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
@@ -488,9 +576,19 @@ class _StudentDashboardState extends State<StudentDashboard> {
                     child: PieChartWidget(
                       slices: _testPieSlices,
                       size: 160,
-                      title: 'Test Distribution',
+                      title: l10n.studentDashTestDistribution,
                     ),
                   ),
+                const SizedBox(height: AppConstants.spaceLg),
+
+                // Teacher Remarks section directly on student homepage (R5)
+                SectionHeader(
+                  title: l10n.studentDashTeacherRemarksTitle,
+                  actionLabel: l10n.studentDashViewAll,
+                  onAction: () => _openScreen(const SettingsScreen(initialComplaintsView: true)),
+                ),
+                const SizedBox(height: AppConstants.spaceSm),
+                _buildTeacherRemarksSection(l10n, langCode),
                 const SizedBox(height: AppConstants.spaceLg),
 
                 // Quick Actions grid (matches web: Class Tests / Achievements / Report / Schedule)
@@ -542,7 +640,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
                         name,
                         '${e['streak_days'] ?? 0} ${l10n.studentDashDayStreak}',
                         '${e['attendance_pct'] ?? 0}%',
-                        '${e['total_points'] ?? 0} pts',
+                        l10n.studentDashPointsSuffix((e['total_points'] as num?)?.toInt() ?? 0),
                         badgeColor,
                         isMe: isMe,
                         youBadge: l10n.studentDashYouBadge,
@@ -558,6 +656,214 @@ class _StudentDashboardState extends State<StudentDashboard> {
         ),
       ),
       bottomNavigationBar: const RoleBottomNav(active: NavTab.home),
+    );
+  }
+
+  Widget _buildAbsentTodayAlert(AppLocalizations l10n, dynamic user, String langCode) {
+    return GestureDetector(
+      key: const Key('absent_today_alert_card'),
+      onTap: user != null ? () => showAbsenceDetailsSheet(context, studentId: user.id) : null,
+      child: Container(
+        padding: const EdgeInsets.all(AppConstants.spaceMd),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFEE2E2),
+          borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+          border: Border.all(color: AppConstants.error, width: 1.5),
+          boxShadow: [
+            BoxShadow(
+              color: AppConstants.error.withValues(alpha: 0.14),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppConstants.error,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.warning_amber_rounded, color: Colors.white, size: 22),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.studentDashAbsentTodayTitle,
+                    style: GoogleFonts.inter(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w900,
+                      color: const Color(0xFF991B1B),
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    l10n.studentDashAbsentTodaySubtitle,
+                    style: GoogleFonts.inter(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFFB91C1C),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  ..._todayAbsences.take(3).map((abs) {
+                    final subject = (abs['subject']?.toString().trim().isNotEmpty ?? false)
+                        ? abs['subject'].toString().trim()
+                        : l10n.commonGeneralSubject;
+                    final grade = abs['grade']?.toString() ?? '';
+                    final section = abs['section']?.toString() ?? '';
+                    final cls = (abs['class_label']?.toString().trim().isNotEmpty ?? false)
+                        ? abs['class_label'].toString().trim()
+                        : '$grade${section.isNotEmpty ? '-$section' : ''}';
+                    final teacher = (abs['assigned_teacher_name']?.toString().trim().isNotEmpty ?? false)
+                        ? abs['assigned_teacher_name'].toString().trim()
+                        : (abs['teacher_name']?.toString().trim() ?? '');
+                    final parts = <String>[
+                      subject,
+                      if (cls.isNotEmpty) l10n.settingsClassLabel(cls),
+                      if (teacher.isNotEmpty) teacher,
+                    ];
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        '• ${parts.join(' · ')}',
+                        style: GoogleFonts.inter(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF7F1D1D),
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: Color(0xFF991B1B)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTeacherRemarksSection(AppLocalizations l10n, String langCode) {
+    if (_teacherRemarks.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(AppConstants.spaceMd),
+        decoration: BoxDecoration(
+          color: AppConstants.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(AppConstants.radiusMd),
+          border: Border.all(color: AppConstants.outlineVariant.withOpacity(0.3)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.verified_outlined, color: AppConstants.emerald, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                l10n.studentComplaintsEmptyTitle,
+                style: GoogleFonts.inter(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppConstants.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      children: _teacherRemarks.take(4).map((item) {
+        final subject = (item['subject']?.toString().trim().isNotEmpty ?? false)
+            ? item['subject'].toString().trim()
+            : l10n.commonGeneralSubject;
+        final date = item['date']?.toString() ?? '';
+        final teacher = (item['teacher_name']?.toString().trim().isNotEmpty ?? false)
+            ? item['teacher_name'].toString().trim()
+            : l10n.commonTeacherFallback;
+        final rawText = item['complaint_text']?.toString() ?? '';
+        final formattedText = NotificationL10n.formatComplaintLines(rawText, langCode);
+        final displayBody = formattedText.isNotEmpty
+            ? formattedText
+            : (item['complaint_type']?.toString().isNotEmpty == true
+                ? item['complaint_type'].toString()
+                : l10n.settingsComplaintsDefaultLine);
+
+        return Container(
+          margin: const EdgeInsets.only(bottom: AppConstants.spaceSm),
+          padding: const EdgeInsets.all(AppConstants.spaceMd),
+          decoration: BoxDecoration(
+            color: AppConstants.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(AppConstants.radiusMd),
+            border: Border.all(color: const Color(0xFFFDE68A)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF3C7),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      subject,
+                      style: GoogleFonts.inter(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: const Color(0xFF92400E),
+                      ),
+                    ),
+                  ),
+                  if (date.isNotEmpty)
+                    Text(
+                      date,
+                      style: GoogleFonts.inter(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppConstants.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                displayBody,
+                style: GoogleFonts.inter(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppConstants.onSurface,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  const Icon(Icons.person_outline_rounded, size: 14, color: AppConstants.onSurfaceVariant),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${l10n.studentComplaintsTeacherLabel}: $teacher',
+                    style: GoogleFonts.inter(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: AppConstants.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      }).toList(),
     );
   }
 

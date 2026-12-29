@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../constants.dart';
+import '../l10n/generated/app_localizations.dart';
 
 class BarChartPoint {
   final String label;
@@ -58,12 +59,13 @@ class _SimpleBarChartState extends State<SimpleBarChart> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     if (widget.points.isEmpty) {
       return SizedBox(
         height: widget.height,
         child: Center(
           child: Text(
-            'No data available',
+            l10n?.commonNoDataAvailable ?? 'No data available',
             style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: AppConstants.onSurfaceVariant),
           ),
         ),

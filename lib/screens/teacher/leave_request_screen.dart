@@ -9,6 +9,7 @@ import '../../widgets/list_item_card.dart';
 import '../../widgets/role_bottom_nav.dart';
 import '../../widgets/language_toggle.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../utils/leave_l10n.dart';
 
 class LeaveRequestScreen extends StatefulWidget {
   const LeaveRequestScreen({Key? key}) : super(key: key);
@@ -308,14 +309,14 @@ class _LeaveRequestScreenState extends State<LeaveRequestScreen> with SingleTick
                         children: [
                           Text(name, style: GoogleFonts.inter(textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppConstants.onSurface))),
                           Text(
-                            l10n.teacherLeaveStudentLabel(leave['leave_type']?.toString() ?? ''),
+                            l10n.teacherLeaveStudentLabel(localizeLeaveType(l10n, leave['leave_type']?.toString() ?? '')),
                             style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 10.5, color: AppConstants.onSurfaceVariant, fontWeight: FontWeight.w600)),
                           ),
                         ],
                       ),
                     ),
                     StatusPill(
-                      label: status,
+                      label: localizeLeaveStatus(l10n, status),
                       color: status == 'approved' ? AppConstants.emerald : (status == 'rejected' ? AppConstants.error : AppConstants.amber),
                     ),
                   ],
@@ -593,7 +594,7 @@ class _LeaveRequestScreenState extends State<LeaveRequestScreen> with SingleTick
                                 borderRadius: BorderRadius.circular(12.0),
                               ),
                               child: Text(
-                                status.toUpperCase(),
+                                localizeLeaveStatus(l10n, status).toUpperCase(),
                                 style: GoogleFonts.inter(
                                   textStyle: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: statusColor),
                                 ),
