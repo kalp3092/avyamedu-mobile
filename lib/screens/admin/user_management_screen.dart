@@ -2098,7 +2098,6 @@ class _ClassAssignmentsSheetState extends State<_ClassAssignmentsSheet> {
     _subjectTeachers = {};
     final ct = widget.cls['class_teacher_id']?.toString().trim() ?? '';
     _classTeacherId = ct.isNotEmpty ? ct : null;
-    final classKey = '${widget.cls['grade']}-${widget.cls['section']}';
     final existing = (widget.cls['assignments'] as List?) ?? [];
     for (final a in existing) {
       final sub = a['subject']?.toString().trim() ?? '';
@@ -2106,17 +2105,6 @@ class _ClassAssignmentsSheetState extends State<_ClassAssignmentsSheet> {
       if (!_selectedSubjects.contains(sub)) _selectedSubjects.add(sub);
       final tid = a['teacher_id']?.toString().trim() ?? '';
       if (tid.isNotEmpty) _subjectTeachers[sub] = tid;
-    }
-    for (final t in widget.teachersList) {
-      final tClasses = (t['assigned_classes'] as List?)?.map((e) => e.toString()).toList() ?? [];
-      if (!tClasses.contains(classKey)) continue;
-      final tid = t['id']?.toString().trim() ?? '';
-      if (tid.isEmpty) continue;
-      final tSubs = (t['subjects'] as List?)?.map((e) => e.toString().trim()).where((s) => s.isNotEmpty).toList() ?? [];
-      for (final s in tSubs) {
-        if (!_selectedSubjects.contains(s)) _selectedSubjects.add(s);
-        _subjectTeachers.putIfAbsent(s, () => tid);
-      }
     }
   }
 
