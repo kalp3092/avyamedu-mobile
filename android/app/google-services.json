@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "14051315923",
-    "project_id": "educore-cd563",
-    "storage_bucket": "educore-cd563.firebasestorage.app"
+    "project_number": "555296897822",
+    "project_id": "avyamedu",
+    "storage_bucket": "avyamedu.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:14051315923:android:431dc91f8b45809214c426",
+        "mobilesdk_app_id": "1:555296897822:android:ef85e72b551876d864270f",
         "android_client_info": {
           "package_name": "com.avyamlabs.avyamedu"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyAuFAEy_2-GUjcBSXW_HxHUyPUxBmX1ETY"
+          "current_key": "AIzaSyCg1Dw3NlN7qRqFfoMEMSydGUDdBz9uMJY"
         }
       ],
       "services": {
