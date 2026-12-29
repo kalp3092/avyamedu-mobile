@@ -27,6 +27,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
   List<dynamic> _results = [];
   bool _loadingResults = false;
   String _resultsSearch = '';
+  List<dynamic> _todayClassAttendance = [];
+  String _todayDate = '';
 
   @override
   void initState() {
@@ -34,6 +36,25 @@ class _ReportsScreenState extends State<ReportsScreen> {
     _loadClassOptions();
     _fetchAnalytics();
     _fetchResults();
+    _fetchBreakdown();
+  }
+
+  Future<void> _fetchBreakdown() async {
+    final api = Provider.of<ApiService>(context, listen: false);
+    try {
+      final res = await api.get('/admin/reports/breakdown');
+      if (res.statusCode == 200 && mounted) {
+        final data = jsonDecode(res.body);
+        if (data is Map) {
+          setState(() {
+            _todayClassAttendance = (data['today_class_attendance'] as List?) ?? [];
+            _todayDate = data['today_date']?.toString() ?? '';
+          });
+        }
+      }
+    } catch (e) {
+      print('Failed to load today class attendance breakdown: $e');
+    }
   }
 
   Future<void> _loadClassOptions() async {
@@ -176,6 +197,85 @@ class _ReportsScreenState extends State<ReportsScreen> {
             if (_loadingAnalytics)
               const Padding(padding: EdgeInsets.symmetric(vertical: 40), child: Center(child: CircularProgressIndicator(color: AppConstants.primary)))
             else ...[
+              if (_todayClassAttendance.isNotEmpty) ...[
+                _card(
+                  _todayDate.isNotEmpty ? "Today's Attendance ($_todayDate)" : "Today's Attendance",
+                  Table(
+                    columnWidths: const {
+                      0: FlexColumnWidth(1.5),
+                      1: FlexColumnWidth(1),
+                      2: FlexColumnWidth(1),
+                      3: FlexColumnWidth(1.2),
+                    },
+                    defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+                    children: [
+                      TableRow(
+                        decoration: BoxDecoration(
+                          border: Border(bottom: BorderSide(color: AppConstants.outlineVariant.withOpacity(0.35))),
+                        ),
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Text('Class', style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppConstants.onSurfaceVariant))),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Text('Present', textAlign: TextAlign.center, style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppConstants.onSurfaceVariant))),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Text('Absent', textAlign: TextAlign.center, style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppConstants.onSurfaceVariant))),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Text('Rate', textAlign: TextAlign.right, style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppConstants.onSurfaceVariant))),
+                          ),
+                        ],
+                      ),
+                      ..._todayClassAttendance.map((row) {
+                        final isMarked = row['is_marked'] == true;
+                        final present = row['present_count'] ?? 0;
+                        final absent = row['absent_count'] ?? 0;
+                        final rate = row['attendance_rate'] ?? 0;
+                        return TableRow(
+                          decoration: BoxDecoration(
+                            border: Border(bottom: BorderSide(color: AppConstants.outlineVariant.withOpacity(0.15))),
+                          ),
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 7),
+                              child: Text('Class ${row['class_key'] ?? ''}', style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppConstants.onSurface))),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 7),
+                              child: Text('$present', textAlign: TextAlign.center, style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppConstants.emerald))),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 7),
+                              child: Text('$absent', textAlign: TextAlign.center, style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppConstants.error))),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 7),
+                              child: Text(
+                                isMarked ? '$rate%' : 'Not Marked',
+                                textAlign: TextAlign.right,
+                                style: GoogleFonts.inter(
+                                  textStyle: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: isMarked ? AppConstants.primary : AppConstants.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      }),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppConstants.spaceMd),
+              ],
               _card(
                 l10n.adminDashSubjectPerformance,
                 Column(
