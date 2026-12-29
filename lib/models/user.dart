@@ -15,6 +15,7 @@ class UserProfile {
   final String? rollNumber;
   final List<String>? subjects;
   final List<String>? assignedClasses;
+  final List<String>? classTeacherClasses;
   final List<String>? qualifications;
   final String preferredLanguage;
   final String? orgId;
@@ -38,6 +39,7 @@ class UserProfile {
     this.rollNumber,
     this.subjects,
     this.assignedClasses,
+    this.classTeacherClasses,
     this.qualifications,
     this.preferredLanguage = 'en',
     this.orgId,
@@ -63,6 +65,7 @@ class UserProfile {
       rollNumber: json['roll_number']?.toString(),
       subjects: _parseStringList(json['subjects']),
       assignedClasses: _parseStringList(json['assigned_classes']),
+      classTeacherClasses: _parseStringList(json['class_teacher_classes']),
       qualifications: _parseStringList(json['qualifications']),
       preferredLanguage: json['preferred_language']?.toString() ?? 'en',
       orgId: json['org_id']?.toString(),
@@ -94,6 +97,7 @@ class UserProfile {
       'roll_number': rollNumber,
       'subjects': subjects,
       'assigned_classes': assignedClasses,
+      'class_teacher_classes': classTeacherClasses,
       'qualifications': qualifications,
       'preferred_language': preferredLanguage,
       'org_id': orgId,

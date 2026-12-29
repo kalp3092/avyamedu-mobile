@@ -54,8 +54,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     super.initState();
     final auth = Provider.of<AuthProvider>(context, listen: false);
     final user = auth.user;
-    if (user?.assignedClasses != null && user!.assignedClasses!.isNotEmpty) {
-      _assignedClasses = List<String>.from(user.assignedClasses!);
+    if (user?.classTeacherClasses != null && user!.classTeacherClasses!.isNotEmpty) {
+      _assignedClasses = List<String>.from(user.classTeacherClasses!);
     }
     if (user?.subjects != null && user!.subjects!.isNotEmpty) {
       _subjects = List<String>.from(user.subjects!);
@@ -76,37 +76,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     await auth.refreshProfile();
     final user = auth.user;
     if (mounted && user != null) {
-      if ((user.assignedClasses ?? []).isNotEmpty) {
-        _assignedClasses = List<String>.from(user.assignedClasses!);
-      }
+      _assignedClasses = List<String>.from(user.classTeacherClasses ?? const []);
       if ((user.subjects ?? []).isNotEmpty) {
         _subjects = List<String>.from(user.subjects!);
+      } else if (_assignedClasses.isNotEmpty) {
+        _subjects = ['General'];
       }
-    }
-    if (_assignedClasses.isEmpty || _subjects.isEmpty) {
-      final apiService = Provider.of<ApiService>(context, listen: false);
-      try {
-        final classesRes = await apiService.get('/classes');
-        if (classesRes.statusCode == 200) {
-          final list = jsonDecode(classesRes.body) as List;
-          if (_assignedClasses.isEmpty) {
-            _assignedClasses = list.map((c) => '${c['grade']}-${c['section']}').toSet().toList();
-          }
-        }
-        if (_subjects.isEmpty) {
-          final teachersRes = await apiService.get('/teachers');
-          if (teachersRes.statusCode == 200) {
-            final tList = jsonDecode(teachersRes.body) as List;
-            final subjs = <String>{};
-            for (final t in tList) {
-              for (final s in (t['subjects'] as List? ?? [])) {
-                subjs.add(s.toString());
-              }
-            }
-            if (subjs.isNotEmpty) _subjects = subjs.toList();
-          }
-        }
-      } catch (_) {}
     }
     if (mounted) {
       setState(() {
@@ -126,7 +101,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   // up whatever it lands on, e.g. a class assigned to this teacher after
   // their session started, without this screen needing its own fetch logic.
   void _syncAssignmentsFromUser(UserProfile? user) {
-    final liveClasses = (user?.assignedClasses?.isNotEmpty ?? false) ? user!.assignedClasses! : _assignedClasses;
+    final liveClasses = List<String>.from(user?.classTeacherClasses ?? const []);
     final rawLiveSubjects = (user?.subjects?.isNotEmpty ?? false) ? user!.subjects! : _subjects;
     final liveSubjects = rawLiveSubjects.isNotEmpty ? rawLiveSubjects : (liveClasses.isNotEmpty ? ['General'] : <String>[]);
     final classesChanged = _listsDiffer(liveClasses, _assignedClasses);
@@ -813,7 +788,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               if (_assignedClasses.isEmpty || _subjects.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Text(l10n.teacherAttendanceNoClassesAssigned, style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppConstants.onSurfaceVariant))),
+                  child: Text(
+                    _assignedClasses.isEmpty
+                        ? 'Only the assigned Class Teacher can take attendance.'
+                        : l10n.teacherAttendanceNoClassesAssigned,
+                    style: GoogleFonts.inter(textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppConstants.onSurfaceVariant)),
+                  ),
                 )
               else ...[
                 const SizedBox(height: 3),
