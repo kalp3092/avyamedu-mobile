@@ -64,8 +64,10 @@ class _StudentResultsScreenState extends State<StudentResultsScreen> {
 
   String _isoDate(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-  Future<void> _fetchResults() async {
-    setState(() => _isLoading = true);
+  Future<void> _fetchResults({bool forceRefresh = false}) async {
+    if (forceRefresh || _results.isEmpty) {
+      setState(() => _isLoading = true);
+    }
     final apiService = Provider.of<ApiService>(context, listen: false);
     final user = Provider.of<AuthProvider>(context, listen: false).user;
     if (user == null) {
@@ -75,8 +77,21 @@ class _StudentResultsScreenState extends State<StudentResultsScreen> {
     try {
       final params = {'student_id': user.id, ..._dateRangeParams()};
       if (_subject != 'All') params['subject'] = _subject;
-      final res = await apiService.get('/results', params: params);
-      if (res.statusCode == 200) {
+      final res = await apiService.getCached(
+        '/results',
+        params: params,
+        freshFor: const Duration(seconds: 90),
+        forceRefresh: forceRefresh,
+        onCacheHit: (cached) {
+          if (mounted && cached is List) {
+            setState(() {
+              _results = cached;
+              _isLoading = false;
+            });
+          }
+        },
+      );
+      if (res.statusCode == 200 && mounted) {
         setState(() => _results = jsonDecode(res.body));
       }
     } catch (e) {
@@ -117,7 +132,7 @@ class _StudentResultsScreenState extends State<StudentResultsScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: AppConstants.primary))
           : RefreshIndicator(
-              onRefresh: _fetchResults,
+              onRefresh: () => _fetchResults(forceRefresh: true),
               color: AppConstants.primary,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),

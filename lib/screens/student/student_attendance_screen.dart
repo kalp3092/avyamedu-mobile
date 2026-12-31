@@ -85,8 +85,22 @@ class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> {
     _fetchData();
   }
 
-  Future<void> _fetchData() async {
-    setState(() => _isLoading = true);
+  void _applyStats(dynamic data) {
+    if (data is! Map) return;
+    _percentage = (data['percentage'] ?? 0).toDouble();
+    _total = data['total'] ?? 0;
+    _present = data['present'] ?? 0;
+    _absent = data['absent'] ?? 0;
+    _absentDistinctDays = (data['absent_distinct_days'] ?? data['absent_days'] ?? _absent) is int
+        ? (data['absent_distinct_days'] ?? data['absent_days'] ?? _absent)
+        : ((data['absent_distinct_days'] ?? data['absent_days'] ?? _absent) as num).toInt();
+    _late = data['late'] ?? 0;
+  }
+
+  Future<void> _fetchData({bool forceRefresh = false}) async {
+    if (forceRefresh || _records.isEmpty) {
+      setState(() => _isLoading = true);
+    }
     final apiService = Provider.of<ApiService>(context, listen: false);
     final user = Provider.of<AuthProvider>(context, listen: false).user;
     if (user == null) {
@@ -95,20 +109,34 @@ class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> {
     }
 
     try {
-      final statsRes = await apiService.get('/attendance/stats/${user.id}');
+      final statsRes = await apiService.getCached(
+        '/attendance/stats/${user.id}',
+        freshFor: const Duration(seconds: 60),
+        forceRefresh: forceRefresh,
+        onCacheHit: (cached) {
+          if (mounted) {
+            setState(() {
+              _applyStats(cached);
+              _isLoading = false;
+            });
+          }
+        },
+      );
       if (statsRes.statusCode == 200) {
-        final data = jsonDecode(statsRes.body);
-        _percentage = (data['percentage'] ?? 0).toDouble();
-        _total = data['total'] ?? 0;
-        _present = data['present'] ?? 0;
-        _absent = data['absent'] ?? 0;
-        _absentDistinctDays = (data['absent_distinct_days'] ?? data['absent_days'] ?? _absent) is int
-            ? (data['absent_distinct_days'] ?? data['absent_days'] ?? _absent)
-            : ((data['absent_distinct_days'] ?? data['absent_days'] ?? _absent) as num).toInt();
-        _late = data['late'] ?? 0;
+        _applyStats(jsonDecode(statsRes.body));
       }
 
-      final recordsRes = await apiService.get('/attendance', params: {'student_id': user.id});
+      final recordsRes = await apiService.getCached(
+        '/attendance',
+        params: {'student_id': user.id},
+        freshFor: const Duration(seconds: 60),
+        forceRefresh: forceRefresh,
+        onCacheHit: (cached) {
+          if (mounted && cached is List) {
+            setState(() => _records = cached);
+          }
+        },
+      );
       if (recordsRes.statusCode == 200) {
         _records = jsonDecode(recordsRes.body);
       }
@@ -135,7 +163,7 @@ class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: AppConstants.primary))
           : RefreshIndicator(
-              onRefresh: _fetchData,
+              onRefresh: () => _fetchData(forceRefresh: true),
               color: AppConstants.primary,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),

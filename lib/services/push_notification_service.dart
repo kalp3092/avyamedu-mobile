@@ -55,7 +55,7 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   }
 }
 
-class PushNotificationService {
+class PushNotificationService with WidgetsBindingObserver {
   PushNotificationService._();
   static final PushNotificationService instance = PushNotificationService._();
 
@@ -84,8 +84,13 @@ class PushNotificationService {
 
   // In-app real-time sync poller
   Timer? _syncTimer;
+  ApiService? _syncApiService;
+  bool _lifecycleObserverAttached = false;
   String? _lastNotifId;
   final Set<String> _alertedNotifIds = {};
+
+  @visibleForTesting
+  bool get hasActiveSyncTimer => _syncTimer?.isActive ?? false;
 
   Future<void> init() async {
     if (_initialized) return;
@@ -170,60 +175,103 @@ class PushNotificationService {
     }
   }
 
-  /// Starts real-time in-app notification polling.
-  /// When a new notification arrives in the database, it immediately triggers
-  /// the 3-second hovering banner and mobile notification.
+  /// Starts real-time in-app notification polling (120s fallback alongside FCM).
+  /// Cancels the timer when backgrounded (`paused`/`inactive`/`detached`) and
+  /// restarts it on `resumed`. Treats `lifecycleState == null` (cold start or
+  /// widget tests) as active.
   void startInAppSync(ApiService apiService) {
+    _syncApiService = apiService;
+    if (!_lifecycleObserverAttached) {
+      WidgetsBinding.instance.addObserver(this);
+      _lifecycleObserverAttached = true;
+    }
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (state == null || state == AppLifecycleState.resumed) {
+      _scheduleSyncTimer();
+    } else {
+      _syncTimer?.cancel();
+      _syncTimer = null;
+    }
+  }
+
+  void _scheduleSyncTimer() {
     _syncTimer?.cancel();
-    _syncTimer = Timer.periodic(const Duration(seconds: 8), (_) async {
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        final lang = prefs.getString('preferred_language') ?? 'en';
-        final res = await apiService.get('/notifications', params: {'lang': lang});
-        if (res.statusCode == 200) {
-          final List list = jsonDecode(res.body);
-          if (list.isNotEmpty) {
-            final newest = Map<String, dynamic>.from(list.first as Map);
-            final id = newest['id']?.toString() ?? '';
-            final isRead = newest['is_read'] == true;
-
-            if (_lastNotifId == null) {
-              _lastNotifId = id;
-              _alertedNotifIds.add(id);
-              return;
-            }
-
-            if (_lastNotifId != id && !_alertedNotifIds.contains(id) && !isRead) {
-              _lastNotifId = id;
-              _alertedNotifIds.add(id);
-
-              final title = NotificationL10n.resolveTitle(newest, lang);
-              final body = NotificationL10n.resolveMessage(newest, lang);
-
-              // 1. Show Phone Local Notification (Sound, Vibration & Heads-up)
-              await showLocalNotification(
-                id: newest.hashCode,
-                title: title,
-                body: body,
-                payload: jsonEncode(newest),
-              );
-
-              // 2. Show In-App Hovering Notification Banner for 3 seconds
-              showHoveringNotification(
-                title: title,
-                body: body,
-                data: newest,
-              );
-            }
-          }
-        }
-      } catch (_) {}
+    final api = _syncApiService;
+    if (api == null) return;
+    _syncTimer = Timer.periodic(const Duration(seconds: 120), (_) async {
+      await pollNotificationsOnce(api);
     });
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.detached) {
+      _syncTimer?.cancel();
+      _syncTimer = null;
+    } else if (state == AppLifecycleState.resumed && _syncApiService != null) {
+      _scheduleSyncTimer();
+    }
+  }
+
+  @visibleForTesting
+  Future<void> pollNotificationsOnce(ApiService apiService) async {
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (state != null && state != AppLifecycleState.resumed) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final lang = prefs.getString('preferred_language') ?? 'en';
+      final res = await apiService.get('/notifications', params: {'lang': lang, 'limit': '5'});
+      if (res.statusCode == 200) {
+        final List list = jsonDecode(res.body);
+        if (list.isNotEmpty) {
+          final newest = Map<String, dynamic>.from(list.first as Map);
+          final id = newest['id']?.toString() ?? '';
+          final isRead = newest['is_read'] == true;
+
+          if (_lastNotifId == null) {
+            _lastNotifId = id;
+            _alertedNotifIds.add(id);
+            return;
+          }
+
+          if (_lastNotifId != id && !_alertedNotifIds.contains(id) && !isRead) {
+            _lastNotifId = id;
+            _alertedNotifIds.add(id);
+
+            final title = NotificationL10n.resolveTitle(newest, lang);
+            final body = NotificationL10n.resolveMessage(newest, lang);
+
+            // 1. Show Phone Local Notification (Sound, Vibration & Heads-up)
+            await showLocalNotification(
+              id: newest.hashCode,
+              title: title,
+              body: body,
+              payload: jsonEncode(newest),
+            );
+
+            // 2. Show In-App Hovering Notification Banner for 3 seconds
+            showHoveringNotification(
+              title: title,
+              body: body,
+              data: newest,
+            );
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
   void stopInAppSync() {
+    _syncApiService = null;
     _syncTimer?.cancel();
     _syncTimer = null;
+    _lastNotifId = null;
+    if (_lifecycleObserverAttached) {
+      WidgetsBinding.instance.removeObserver(this);
+      _lifecycleObserverAttached = false;
+    }
   }
 
   Future<void> _showForegroundNotification(RemoteMessage message) async {
@@ -498,12 +546,62 @@ class PushNotificationService {
     });
   }
 
+  Future<String> _resolveActiveUserId(SharedPreferences prefs, String? explicitUserId) async {
+    if (explicitUserId != null && explicitUserId.isNotEmpty) {
+      return explicitUserId;
+    }
+    final raw = prefs.getString('user_profile');
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map && decoded['id'] != null && decoded['id'].toString().isNotEmpty) {
+          return decoded['id'].toString();
+        }
+      } catch (_) {}
+    }
+    return 'anon';
+  }
+
+  static const String _lastFcmTokenKey = 'last_fcm_token';
+  static const String _lastFcmTokenUserIdKey = 'last_fcm_token_user_id';
+
+  /// Clears the cached device-level FCM registration so the next login
+  /// re-registers the token cleanly.
+  Future<void> clearRegisteredTokenCache() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_lastFcmTokenKey);
+    await prefs.remove(_lastFcmTokenUserIdKey);
+  }
+
+  /// Registers [token] for [userId] (or active user) only if this device's
+  /// active backend owner is not already `(userId, token)`.
+  /// Tracking at the device level (rather than per-user) ensures switching
+  /// `u1 -> u2 -> u1` re-registers `u1` after `u2` cleared `u1.fcm_token` on
+  /// the server.
+  @visibleForTesting
+  Future<bool> syncDeviceToken(ApiService apiService, String token, {String? userId}) async {
+    if (token.isEmpty) return false;
+    final prefs = await SharedPreferences.getInstance();
+    final effectiveUserId = await _resolveActiveUserId(prefs, userId);
+    if (prefs.getString(_lastFcmTokenKey) == token &&
+        prefs.getString(_lastFcmTokenUserIdKey) == effectiveUserId) {
+      return false;
+    }
+    final res = await apiService.post('/notifications/device-token', {'token': token});
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      await prefs.setString(_lastFcmTokenKey, token);
+      await prefs.setString(_lastFcmTokenUserIdKey, effectiveUserId);
+      return true;
+    }
+    return false;
+  }
+
   // Registers (or refreshes) this device's FCM token against whichever user is logged in.
-  Future<void> registerToken(ApiService apiService) async {
+  Future<void> registerToken(ApiService apiService, {String? userId}) async {
     try {
       final token = await FirebaseMessaging.instance.getToken();
       if (token != null) {
-        await apiService.post('/notifications/device-token', {'token': token});
+        await syncDeviceToken(apiService, token, userId: userId);
       }
     } catch (e) {
       print('Failed to register push token: $e');
@@ -513,7 +611,7 @@ class PushNotificationService {
       _tokenRefreshListenerAttached = true;
       FirebaseMessaging.instance.onTokenRefresh.listen((newToken) async {
         try {
-          await apiService.post('/notifications/device-token', {'token': newToken});
+          await syncDeviceToken(apiService, newToken);
         } catch (e) {
           print('Failed to push refreshed token: $e');
         }

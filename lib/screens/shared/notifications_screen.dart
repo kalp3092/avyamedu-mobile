@@ -60,12 +60,27 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
   }
 
-  Future<void> _fetchNotifications() async {
-    setState(() => _isLoading = true);
+  Future<void> _fetchNotifications({bool forceRefresh = false}) async {
+    if (forceRefresh || _notifications.isEmpty) {
+      setState(() => _isLoading = true);
+    }
     final apiService = Provider.of<ApiService>(context, listen: false);
     final lang = Provider.of<AuthProvider>(context, listen: false).currentLanguage;
     try {
-      final response = await apiService.get('/notifications', params: {'lang': lang});
+      final response = await apiService.getCached(
+        '/notifications',
+        params: {'lang': lang},
+        freshFor: Duration.zero,
+        forceRefresh: forceRefresh,
+        onCacheHit: (cached) {
+          if (mounted && cached is List) {
+            setState(() {
+              _notifications = cached;
+              _isLoading = false;
+            });
+          }
+        },
+      );
       if (response.statusCode == 200 && mounted) {
         final List data = jsonDecode(response.body);
         setState(() => _notifications = data);
@@ -242,7 +257,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         ),
                       )
                     : RefreshIndicator(
-                  onRefresh: _fetchNotifications,
+                  onRefresh: () => _fetchNotifications(forceRefresh: true),
                   color: AppConstants.primary,
                   child: ListView.builder(
                     padding: const EdgeInsets.all(AppConstants.spaceMd),

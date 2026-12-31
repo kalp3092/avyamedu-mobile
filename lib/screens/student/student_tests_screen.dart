@@ -27,13 +27,28 @@ class _StudentTestsScreenState extends State<StudentTestsScreen> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() => _isLoading = true);
+  Future<void> _load({bool forceRefresh = false}) async {
+    if (forceRefresh || _tests.isEmpty) {
+      setState(() => _isLoading = true);
+    }
     final apiService = Provider.of<ApiService>(context, listen: false);
     final user = Provider.of<AuthProvider>(context, listen: false).user;
     try {
-      final res = await apiService.get('/academics/tests', params: {'grade': user?.grade ?? ''});
-      if (res.statusCode == 200) {
+      final res = await apiService.getCached(
+        '/academics/tests',
+        params: {'grade': user?.grade ?? ''},
+        freshFor: const Duration(minutes: 2),
+        forceRefresh: forceRefresh,
+        onCacheHit: (cached) {
+          if (mounted && cached is List) {
+            setState(() {
+              _tests = cached;
+              _isLoading = false;
+            });
+          }
+        },
+      );
+      if (res.statusCode == 200 && mounted) {
         setState(() => _tests = jsonDecode(res.body));
       }
     } catch (e) {
@@ -94,7 +109,7 @@ class _StudentTestsScreenState extends State<StudentTestsScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
-              onRefresh: _load,
+              onRefresh: () => _load(forceRefresh: true),
               child: _tests.isEmpty
                   ? ListView(
                       physics: const AlwaysScrollableScrollPhysics(),

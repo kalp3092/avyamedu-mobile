@@ -142,7 +142,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
       // Scoped to this exact class+subject; the backend 403s if this teacher
       // isn't actually assigned to teach this subject in this class.
-      final studRes = await apiService.get('/students', params: {'grade': grade, 'section': section, 'subject': _selectedSubject});
+      final studRes = await apiService.getCached(
+        '/students',
+        params: {'grade': grade, 'section': section, 'subject': _selectedSubject},
+        freshFor: const Duration(minutes: 2),
+      );
       if (seq != _requestSeq) return;
 
       if (studRes.statusCode == 403) {
@@ -165,7 +169,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       // any existing record for this date/class/subject means it's locked.
       final attendanceTaken = attRecords.isNotEmpty;
 
-      final leavesRes = await apiService.get('/leave', params: {'status': 'approved'});
+      final leavesRes = await apiService.getCached(
+        '/leave',
+        params: {'status': 'approved'},
+        freshFor: const Duration(minutes: 3),
+      );
       if (seq != _requestSeq) return;
       final leavesList = leavesRes.statusCode == 200 ? jsonDecode(leavesRes.body) as List : [];
 

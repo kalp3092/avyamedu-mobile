@@ -37,8 +37,11 @@ class _StudentScore {
   const _StudentScore(this.name, this.score);
 }
 
-class _TeacherDashboardState extends State<TeacherDashboard> {
+class _TeacherDashboardState extends State<TeacherDashboard> with WidgetsBindingObserver {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  DateTime? _activeNowCachedAt;
+  Map<String, String>? _activeNowTarget;
+  final Map<String, ({DateTime at, int present, int absent})> _summaryCache = {};
   int _totalStudents = 0;
   int _pendingLeaveCount = 0;
   int _presentCount = 0;
@@ -79,6 +82,7 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final user = Provider.of<AuthProvider>(context, listen: false).user;
     _classOptions = user?.assignedClasses ?? [];
     _subjectOptions = user?.subjects ?? [];
@@ -97,10 +101,34 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
     _startPresentTodayRotation();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.detached) {
+      _presentTodayTimer?.cancel();
+      _presentTodayTimer = null;
+    } else if (state == AppLifecycleState.resumed) {
+      _schedulePresentTodayTimer();
+    }
+  }
+
+  void _schedulePresentTodayTimer() {
+    _presentTodayTimer?.cancel();
+    _presentTodayTimer = null;
+    if (_assignmentPairs.length <= 1) return;
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (state != null && state != AppLifecycleState.resumed) return;
+    _presentTodayTimer = Timer.periodic(const Duration(seconds: 15), (_) => _presentTodayTick());
+  }
+
   Future<void> _startPresentTodayRotation() async {
     final apiService = Provider.of<ApiService>(context, listen: false);
     try {
-      final res = await apiService.get('/teacher-assignments/mine');
+      final res = await apiService.getCached(
+        '/teacher-assignments/mine',
+        freshFor: const Duration(minutes: 2),
+      );
       if (res.statusCode == 200) {
         final rows = jsonDecode(res.body) as List;
         _assignmentPairs = rows
@@ -111,27 +139,38 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
       print('Failed to load teacher assignment pairs: $e');
     }
     await _presentTodayTick();
-    _presentTodayTimer = Timer.periodic(const Duration(seconds: 5), (_) => _presentTodayTick());
+    if (mounted) {
+      _schedulePresentTodayTimer();
+    }
   }
 
   Future<void> _presentTodayTick() async {
     if (!mounted) return;
+    final life = WidgetsBinding.instance.lifecycleState;
+    if (life != null && life != AppLifecycleState.resumed) return;
     final apiService = Provider.of<ApiService>(context, listen: false);
+    final now = DateTime.now();
 
     Map<String, String>? target;
-    try {
-      final activeRes = await apiService.get('/schedules/active-now');
-      if (activeRes.statusCode == 200) {
-        final body = activeRes.body.trim();
-        if (body.isNotEmpty && body != 'null') {
-          final data = jsonDecode(body);
-          if (data != null) {
-            target = {'class_key': data['grade'].toString(), 'subject': data['subject'].toString()};
+    if (_activeNowCachedAt != null && now.difference(_activeNowCachedAt!).inSeconds < 60) {
+      target = _activeNowTarget;
+    } else {
+      try {
+        final activeRes = await apiService.get('/schedules/active-now');
+        if (activeRes.statusCode == 200) {
+          final body = activeRes.body.trim();
+          if (body.isNotEmpty && body != 'null') {
+            final data = jsonDecode(body);
+            if (data != null) {
+              target = {'class_key': data['grade'].toString(), 'subject': data['subject'].toString()};
+            }
           }
         }
+      } catch (e) {
+        // No active period right now — fall through to the rotation below.
       }
-    } catch (e) {
-      // No active period right now — fall through to the rotation below.
+      _activeNowCachedAt = now;
+      _activeNowTarget = target;
     }
 
     if (target == null && _assignmentPairs.isNotEmpty) {
@@ -141,6 +180,17 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
     }
 
     if (!mounted) return;
+    final cacheKey = target != null ? '${target['class_key']}|${target['subject']}' : '__default__';
+    final cached = _summaryCache[cacheKey];
+    if (cached != null && now.difference(cached.at).inSeconds < 60) {
+      setState(() {
+        _presentCount = cached.present;
+        _absentCount = cached.absent;
+        _presentCaption = target != null ? AppLocalizations.of(context).teacherDashPresentCaption(target['class_key']!, target['subject']!) : '';
+      });
+      return;
+    }
+
     try {
       final params = <String, String>{};
       if (target != null) {
@@ -153,9 +203,12 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
       if (!mounted) return;
       if (summaryRes.statusCode == 200) {
         final data = jsonDecode(summaryRes.body);
+        final present = data['present'] ?? _presentCount;
+        final absent = data['absent'] ?? _absentCount;
+        _summaryCache[cacheKey] = (at: DateTime.now(), present: present, absent: absent);
         setState(() {
-          _presentCount = data['present'] ?? _presentCount;
-          _absentCount = data['absent'] ?? _absentCount;
+          _presentCount = present;
+          _absentCount = absent;
           _presentCaption = target != null ? AppLocalizations.of(context).teacherDashPresentCaption(target['class_key']!, target['subject']!) : '';
         });
       }
@@ -176,14 +229,13 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
     if (data is! Map) return;
     _totalStudents = data['total_students'] ?? 0;
     _attendanceRate = ((data['attendance_rate'] ?? 0) as num).toDouble();
-    final l10n = AppLocalizations.of(context);
     _attendanceAlerts = ((data['attendance_warnings'] as List?) ?? []).map((w) {
       final rateNum = int.tryParse(w['rate'].toString().replaceAll('%', '')) ?? 0;
       final critical = rateNum < 60;
       return {
         'name': w['name'],
         'pct': w['rate'],
-        'status': critical ? l10n.teacherDashStatusCritical : l10n.teacherDashStatusWarning,
+        'critical': critical,
         'color': critical ? AppConstants.error : AppConstants.amber,
       };
     }).toList();
@@ -197,11 +249,13 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
         }).toList();
   }
 
-  Future<void> _fetchTeacherStats() async {
+  Future<void> _fetchTeacherStats({bool forceRefresh = false}) async {
     final apiService = Provider.of<ApiService>(context, listen: false);
     try {
       final res = await apiService.getCached(
         '/teachers/stats',
+        freshFor: const Duration(minutes: 2),
+        forceRefresh: forceRefresh,
         onCacheHit: (cached) {
           if (mounted) setState(() => _applyTeacherStats(cached));
         },
@@ -217,17 +271,23 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _chartTimer?.cancel();
     _presentTodayTimer?.cancel();
     super.dispose();
   }
 
-  Future<void> _fetchStats() async {
+  Future<void> _fetchStats({bool forceRefresh = false}) async {
     final apiService = Provider.of<ApiService>(context, listen: false);
     final user = Provider.of<AuthProvider>(context, listen: false).user;
     try {
       if (user?.id != null) {
-        final leaveRes = await apiService.get('/leave', params: {'user_id': user!.id, 'status': 'pending'});
+        final leaveRes = await apiService.getCached(
+          '/leave',
+          params: {'user_id': user!.id, 'status': 'pending'},
+          freshFor: const Duration(minutes: 2),
+          forceRefresh: forceRefresh,
+        );
         if (leaveRes.statusCode == 200 && mounted) {
           final List data = jsonDecode(leaveRes.body);
           setState(() => _pendingLeaveCount = data.length);
@@ -236,6 +296,8 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
 
       final unreadRes = await apiService.getCached(
         '/notifications/unread-count',
+        freshFor: const Duration(minutes: 2),
+        forceRefresh: forceRefresh,
         onCacheHit: (cached) {
           if (mounted && cached is Map) setState(() => _unreadCount = cached['count'] ?? 0);
         },
@@ -266,17 +328,22 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
     }
   }
 
-  Future<void> _fetchPerformers() async {
+  Future<void> _fetchPerformers({bool forceRefresh = false}) async {
     if (_performerClass == null || _performerSubject == null) return;
     setState(() => _isLoadingPerformers = true);
     final apiService = Provider.of<ApiService>(context, listen: false);
     try {
       final parts = _performerClass!.split('-');
-      final response = await apiService.get('/results', params: {
-        'grade': parts[0],
-        'section': parts.length > 1 ? parts[1] : '',
-        'subject': _performerSubject!,
-      });
+      final response = await apiService.getCached(
+        '/results',
+        params: {
+          'grade': parts[0],
+          'section': parts.length > 1 ? parts[1] : '',
+          'subject': _performerSubject!,
+        },
+        freshFor: const Duration(minutes: 2),
+        forceRefresh: forceRefresh,
+      );
 
       if (response.statusCode == 200) {
         final List data = jsonDecode(response.body);
@@ -326,9 +393,9 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
             final authProvider = Provider.of<AuthProvider>(context, listen: false);
             await Future.wait([
               authProvider.refreshProfile(),
-              _fetchStats(),
-              _fetchTeacherStats(),
-              _fetchPerformers(),
+              _fetchStats(forceRefresh: true),
+              _fetchTeacherStats(forceRefresh: true),
+              _fetchPerformers(forceRefresh: true),
             ]);
           },
           color: AppConstants.primary,
@@ -589,13 +656,17 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
 
                 SectionHeader(title: l10n.teacherDashLowAttendance),
                 const SizedBox(height: AppConstants.spaceSm),
-                ..._attendanceAlerts.map((alert) => ListItemCard(
-                      leadingIcon: Icons.warning_amber_rounded,
-                      leadingColor: alert['color'] as Color,
-                      title: alert['name'] as String,
-                      subtitle: l10n.teacherDashOverallAttendance(alert['pct'].toString()),
-                      trailing: StatusPill(label: alert['status'] as String, color: alert['color'] as Color),
-                    )),
+                ..._attendanceAlerts.map((alert) {
+                      final isCritical = alert['critical'] == true;
+                      final statusLabel = isCritical ? l10n.teacherDashStatusCritical : l10n.teacherDashStatusWarning;
+                      return ListItemCard(
+                        leadingIcon: Icons.warning_amber_rounded,
+                        leadingColor: alert['color'] as Color,
+                        title: alert['name'] as String,
+                        subtitle: l10n.teacherDashOverallAttendance(alert['pct'].toString()),
+                        trailing: StatusPill(label: statusLabel, color: alert['color'] as Color),
+                      );
+                    }),
                 const SizedBox(height: 80),
               ],
             ),

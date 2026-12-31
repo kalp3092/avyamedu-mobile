@@ -48,7 +48,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   @override
   void initState() {
     super.initState();
-    final cached = CacheService.getJson('/admin/analytics?type=all');
+    final cached = CacheService.getJson('/admin/analytics?type=overall');
     if (cached is Map) {
       _analytics = Map<String, dynamic>.from(cached);
     }
@@ -58,11 +58,15 @@ class _AdminDashboardState extends State<AdminDashboard> {
     _fetchUnread();
   }
 
-  Future<void> _loadClassOptions() async {
+  Future<void> _loadClassOptions({bool forceRefresh = false}) async {
     final apiService = Provider.of<ApiService>(context, listen: false);
     try {
-      final res = await apiService.get('/classes');
-      if (res.statusCode == 200) {
+      final res = await apiService.getCached(
+        '/classes',
+        freshFor: const Duration(minutes: 2),
+        forceRefresh: forceRefresh,
+      );
+      if (res.statusCode == 200 && mounted) {
         final List data = jsonDecode(res.body);
         setState(() {
           _classListData = data;
@@ -86,11 +90,15 @@ class _AdminDashboardState extends State<AdminDashboard> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).adminDashComingSoon(feature))));
   }
 
-  Future<void> _loadTeacherOptions() async {
+  Future<void> _loadTeacherOptions({bool forceRefresh = false}) async {
     final apiService = Provider.of<ApiService>(context, listen: false);
     try {
-      final res = await apiService.get('/teachers');
-      if (res.statusCode == 200) {
+      final res = await apiService.getCached(
+        '/teachers',
+        freshFor: const Duration(minutes: 2),
+        forceRefresh: forceRefresh,
+      );
+      if (res.statusCode == 200 && mounted) {
         final List data = jsonDecode(res.body);
         setState(() {
           _teacherOptions = data;
@@ -102,11 +110,13 @@ class _AdminDashboardState extends State<AdminDashboard> {
     }
   }
 
-  Future<void> _fetchUnread() async {
+  Future<void> _fetchUnread({bool forceRefresh = false}) async {
     final apiService = Provider.of<ApiService>(context, listen: false);
     try {
       final res = await apiService.getCached(
         '/notifications/unread-count',
+        freshFor: const Duration(seconds: 30),
+        forceRefresh: forceRefresh,
         onCacheHit: (cached) {
           if (mounted && cached is Map) setState(() => _unreadNotifs = cached['count'] ?? 0);
         },
@@ -120,7 +130,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
     }
   }
 
-  Future<void> _fetchAnalytics() async {
+  Future<void> _fetchAnalytics({bool forceRefresh = false}) async {
     final params = <String, String>{'type': _scope};
     if (_scope == 'class' && _classId != null) params['class_id'] = _classId!;
     if (_scope == 'teacher' && _teacherId != null) params['teacher_id'] = _teacherId!;
@@ -136,6 +146,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
         '/admin/analytics',
         params: params,
         customCacheKey: cacheKey,
+        freshFor: const Duration(seconds: 60),
+        forceRefresh: forceRefresh,
         onCacheHit: (cached) {
           if (mounted && cached is Map) {
             setState(() {
@@ -186,7 +198,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
             final authProvider = Provider.of<AuthProvider>(context, listen: false);
             await Future.wait([
               authProvider.refreshProfile(),
-              _fetchAnalytics(),
+              _fetchAnalytics(forceRefresh: true),
+              _fetchUnread(forceRefresh: true),
             ]);
           },
           color: AppConstants.primary,

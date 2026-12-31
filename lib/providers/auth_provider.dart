@@ -25,6 +25,10 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
   bool _isLoading = false;
   String? _lastError;
   Timer? _pollTimer;
+  Future<void>? _refreshProfileFuture;
+  String? _refreshProfileUserId;
+  DateTime? _lastProfileRefreshAt;
+  static const Duration resumeRefreshCooldown = Duration(minutes: 2);
   List<Map<String, dynamic>> _pendingProfiles = [];
   List<Map<String, dynamic>> _linkedProfiles = [];
 
@@ -47,14 +51,36 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _user != null) {
-      refreshProfile();
+    if (_user == null) {
+      if (state != AppLifecycleState.resumed) _stopPolling();
+      return;
+    }
+    if (state == AppLifecycleState.resumed) {
+      _startPolling();
+      final last = _lastProfileRefreshAt;
+      if (last == null || DateTime.now().difference(last) >= resumeRefreshCooldown) {
+        refreshProfile();
+      }
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.detached) {
+      _stopPolling();
     }
   }
 
   void _startPolling() {
     _pollTimer?.cancel();
-    _pollTimer = Timer.periodic(const Duration(seconds: 60), (_) => refreshProfile());
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (state != null && state != AppLifecycleState.resumed) {
+      _pollTimer = null;
+      return;
+    }
+    _pollTimer = Timer.periodic(const Duration(minutes: 15), (_) {
+      final current = WidgetsBinding.instance.lifecycleState;
+      if (current == null || current == AppLifecycleState.resumed) {
+        refreshProfile();
+      }
+    });
   }
 
   void _stopPolling() {
@@ -81,6 +107,7 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (savedUserJson != null && savedToken != null) {
       try {
         _user = UserProfile.fromJson(jsonDecode(savedUserJson));
+        CacheService.setScope(_user?.id, _user?.orgId);
         _startPolling();
         pushService?.startInAppSync(apiService);
         // The cached copy could be arbitrarily stale (e.g. the app left
@@ -131,6 +158,8 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
           _pendingProfiles = [];
           await apiService.setTokens(access: access, refresh: refresh);
           _user = UserProfile.fromJson(userData);
+          CacheService.setScope(_user?.id, _user?.orgId);
+          _lastProfileRefreshAt = DateTime.now();
 
           final prefs = await SharedPreferences.getInstance();
           await prefs.setString('user_profile', jsonEncode(userData));
@@ -139,7 +168,7 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
           }
           await _upsertSavedAccount(access: access, refresh: refresh, userJson: userData);
           pushService?.requestPermission();
-          pushService?.registerToken(apiService);
+          pushService?.registerToken(apiService, userId: _user?.id);
           pushService?.startInAppSync(apiService);
           _startPolling();
           fetchLinkedProfiles();
@@ -164,10 +193,27 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
   // subject reassigned to this teacher after their session started stays
   // invisible until they log out and back in. Called wherever that staleness
   // would actually be noticed (e.g. the attendance class filter).
-  Future<void> refreshProfile() async {
+  Future<void> refreshProfile() {
     final currentUser = _user;
-    if (currentUser == null) return;
+    if (currentUser == null) return Future.value();
     final expectedUserId = currentUser.id;
+    if (_refreshProfileFuture != null && _refreshProfileUserId == expectedUserId) {
+      return _refreshProfileFuture!;
+    }
+    _refreshProfileUserId = expectedUserId;
+    final future = _doRefreshProfile(expectedUserId);
+    _refreshProfileFuture = future;
+    return future.whenComplete(() {
+      if (identical(_refreshProfileFuture, future)) {
+        _refreshProfileFuture = null;
+        _refreshProfileUserId = null;
+      }
+    });
+  }
+
+  Future<void> _doRefreshProfile(String expectedUserId) async {
+    if (_user == null || _user!.id != expectedUserId) return;
+    _lastProfileRefreshAt = DateTime.now();
     try {
       final res = await apiService.get('/auth/me', timeout: const Duration(seconds: 4));
       if (_user == null || _user!.id != expectedUserId) return;
@@ -202,6 +248,7 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
         final updatedUser = UserProfile.fromJson(merged);
         final updatedJson = updatedUser.toJson();
         _user = updatedUser;
+        CacheService.setScope(_user?.id, _user?.orgId);
         final prefs = await SharedPreferences.getInstance();
         if (_user == null || _user!.id != expectedUserId) return;
         await prefs.setString('user_profile', jsonEncode(updatedJson));
@@ -430,8 +477,12 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> logout() async {
     _stopPolling();
     pushService?.stopInAppSync();
+    await (pushService ?? PushNotificationService.instance).clearRegisteredTokenCache();
     _user = null;
     _linkedProfiles = [];
+    _lastProfileRefreshAt = null;
+    _refreshProfileFuture = null;
+    _refreshProfileUserId = null;
     await apiService.setTokens(access: null, refresh: null);
     await CacheService.clearAll();
     final prefs = await SharedPreferences.getInstance();
@@ -577,13 +628,16 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
       if (access == null || userData == null) return false;
 
       await apiService.setTokens(access: access, refresh: refresh);
-      await CacheService.clearAll();
       _user = UserProfile.fromJson(userData);
+      CacheService.setScope(_user?.id, _user?.orgId);
+      _lastProfileRefreshAt = DateTime.now();
+      _refreshProfileFuture = null;
+      _refreshProfileUserId = null;
 
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('user_profile', jsonEncode(userData));
       await _upsertSavedAccount(access: access, refresh: refresh, userJson: userData);
-      pushService?.registerToken(apiService);
+      pushService?.registerToken(apiService, userId: _user?.id);
       pushService?.startInAppSync(apiService);
       _startPolling();
       await fetchLinkedProfiles();
@@ -610,10 +664,15 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
 
     await apiService.setTokens(access: access, refresh: match['refresh']?.toString());
     _user = UserProfile.fromJson(userJson);
+    CacheService.setScope(_user?.id, _user?.orgId);
+    _lastProfileRefreshAt = null;
+    _refreshProfileFuture = null;
+    _refreshProfileUserId = null;
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('user_profile', jsonEncode(userJson));
-    pushService?.registerToken(apiService);
+    pushService?.registerToken(apiService, userId: _user?.id);
+    pushService?.startInAppSync(apiService);
     _startPolling();
 
     notifyListeners();
@@ -625,7 +684,13 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
   // so the user can log into a new one and switch back later.
   Future<void> logoutKeepingSavedAccounts() async {
     _stopPolling();
+    pushService?.stopInAppSync();
+    await (pushService ?? PushNotificationService.instance).clearRegisteredTokenCache();
     _user = null;
+    _lastProfileRefreshAt = null;
+    _refreshProfileFuture = null;
+    _refreshProfileUserId = null;
+    CacheService.clearScope();
     await apiService.setTokens(access: null, refresh: null);
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('user_profile');

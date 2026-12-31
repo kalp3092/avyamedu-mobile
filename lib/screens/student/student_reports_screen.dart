@@ -43,8 +43,10 @@ class _StudentReportsScreenState extends State<StudentReportsScreen> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() => _isLoading = true);
+  Future<void> _load({bool forceRefresh = false}) async {
+    if (forceRefresh || _attendance.isEmpty) {
+      setState(() => _isLoading = true);
+    }
     final apiService = Provider.of<ApiService>(context, listen: false);
     final user = Provider.of<AuthProvider>(context, listen: false).user;
     if (user == null) {
@@ -53,7 +55,11 @@ class _StudentReportsScreenState extends State<StudentReportsScreen> {
     }
     try {
       if (user.studentId != null) {
-        final stuRes = await apiService.get('/students/${user.studentId}');
+        final stuRes = await apiService.getCached(
+          '/students/${user.studentId}',
+          freshFor: const Duration(minutes: 2),
+          forceRefresh: forceRefresh,
+        );
         if (stuRes.statusCode == 200) {
           final data = jsonDecode(stuRes.body);
           final memberSince = data['member_since']?.toString();
@@ -65,22 +71,32 @@ class _StudentReportsScreenState extends State<StudentReportsScreen> {
     } catch (e) {
       print('Failed to load report data: $e');
     }
-    _applyPreset(_preset);
-    await _loadReportData();
+    _applyPreset(_preset, loadReport: false);
+    await _loadReportData(forceRefresh: forceRefresh);
     if (mounted) setState(() => _isLoading = false);
   }
 
   // Refetches attendance + results for the current subject/period filters —
   // called on initial load and whenever the subject, preset, or custom date
   // range changes.
-  Future<void> _loadReportData() async {
+  Future<void> _loadReportData({bool forceRefresh = false}) async {
     final apiService = Provider.of<ApiService>(context, listen: false);
     final user = Provider.of<AuthProvider>(context, listen: false).user;
     if (user == null) return;
     try {
       final attParams = {'student_id': user.id};
       if (_subject != 'All') attParams['subject'] = _subject;
-      final attRes = await apiService.get('/attendance', params: attParams);
+      final attRes = await apiService.getCached(
+        '/attendance',
+        params: attParams,
+        freshFor: const Duration(seconds: 60),
+        forceRefresh: forceRefresh,
+        onCacheHit: (cached) {
+          if (mounted && cached is List) {
+            setState(() => _attendance = cached);
+          }
+        },
+      );
       if (attRes.statusCode == 200 && mounted) {
         setState(() => _attendance = jsonDecode(attRes.body));
       }
@@ -91,7 +107,17 @@ class _StudentReportsScreenState extends State<StudentReportsScreen> {
         'end_date': isoDate(_rangeEnd),
       };
       if (_subject != 'All') resultsParams['subject'] = _subject;
-      final resultsRes = await apiService.get('/results', params: resultsParams);
+      final resultsRes = await apiService.getCached(
+        '/results',
+        params: resultsParams,
+        freshFor: const Duration(seconds: 90),
+        forceRefresh: forceRefresh,
+        onCacheHit: (cached) {
+          if (mounted && cached is List) {
+            setState(() => _results = cached);
+          }
+        },
+      );
       if (resultsRes.statusCode == 200 && mounted) {
         setState(() => _results = jsonDecode(resultsRes.body));
       }
@@ -100,7 +126,7 @@ class _StudentReportsScreenState extends State<StudentReportsScreen> {
     }
   }
 
-  void _applyPreset(String preset) {
+  void _applyPreset(String preset, {bool loadReport = true}) {
     setState(() {
       _preset = preset;
       if (preset != 'custom') {
@@ -109,7 +135,7 @@ class _StudentReportsScreenState extends State<StudentReportsScreen> {
         _rangeEnd = r.end;
       }
     });
-    if (preset != 'custom') _loadReportData();
+    if (loadReport && preset != 'custom') _loadReportData();
   }
 
   void _onSubjectChanged(String subject) {
@@ -195,7 +221,7 @@ class _StudentReportsScreenState extends State<StudentReportsScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: AppConstants.primary))
           : RefreshIndicator(
-              onRefresh: _load,
+              onRefresh: () => _load(forceRefresh: true),
               color: AppConstants.primary,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),

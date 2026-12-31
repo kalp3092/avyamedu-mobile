@@ -28,9 +28,9 @@ class _StudentHomeworkScreenState extends State<StudentHomeworkScreen> {
     _fetchHomework();
   }
 
-  Future<void> _fetchHomework() async {
+  Future<void> _fetchHomework({bool forceRefresh = false}) async {
     setState(() {
-      _isLoading = true;
+      if (forceRefresh || _homework.isEmpty) _isLoading = true;
       _error = null;
     });
     final apiService = Provider.of<ApiService>(context, listen: false);
@@ -42,8 +42,21 @@ class _StudentHomeworkScreenState extends State<StudentHomeworkScreen> {
     }
 
     try {
-      final res = await apiService.get('/homework', params: {'grade': user!.grade!, 'section': user.section!});
-      if (res.statusCode == 200) {
+      final res = await apiService.getCached(
+        '/homework',
+        params: {'grade': user!.grade!, 'section': user.section!},
+        freshFor: const Duration(seconds: 90),
+        forceRefresh: forceRefresh,
+        onCacheHit: (cached) {
+          if (mounted && cached is List) {
+            setState(() {
+              _homework = cached;
+              _isLoading = false;
+            });
+          }
+        },
+      );
+      if (res.statusCode == 200 && mounted) {
         setState(() => _homework = jsonDecode(res.body));
       }
     } catch (e) {
@@ -111,7 +124,7 @@ class _StudentHomeworkScreenState extends State<StudentHomeworkScreen> {
                         ),
                       )
                     : RefreshIndicator(
-                        onRefresh: _fetchHomework,
+                        onRefresh: () => _fetchHomework(forceRefresh: true),
                         color: AppConstants.primary,
                         child: ListView.builder(
                           padding: const EdgeInsets.all(AppConstants.spaceMd),

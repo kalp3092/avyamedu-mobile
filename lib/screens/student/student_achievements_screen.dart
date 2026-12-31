@@ -40,25 +40,52 @@ class _StudentAchievementsScreenState extends State<StudentAchievementsScreen> {
     _fetchData();
   }
 
-  Future<void> _fetchData() async {
-    setState(() => _isLoading = true);
+  void _applyStudentStats(dynamic data) {
+    if (data is! Map) return;
+    _attendancePct = (data['attendance_percentage'] ?? 0).toDouble();
+    _avgScore = (data['average_score'] ?? 0).toDouble();
+    _classRank = data['class_rank'] is int ? data['class_rank'] : (data['class_rank'] as num?)?.toInt();
+    _attendancePoints = data['attendance_points'] != null ? Map<String, dynamic>.from(data['attendance_points']) : _attendancePoints;
+    _totalPoints = data['total_points'] is int ? data['total_points'] : (data['total_points'] as num?)?.round() ?? _totalPoints;
+  }
+
+  Future<void> _fetchData({bool forceRefresh = false}) async {
+    if (forceRefresh || _totalPoints == 0) {
+      setState(() => _isLoading = true);
+    }
     final apiService = Provider.of<ApiService>(context, listen: false);
     final user = Provider.of<AuthProvider>(context, listen: false).user;
 
     try {
       if (user?.studentId != null) {
-        final statsRes = await apiService.get('/students/${user!.studentId}/stats');
+        final statsRes = await apiService.getCached(
+          '/students/${user!.studentId}/stats',
+          freshFor: const Duration(seconds: 60),
+          forceRefresh: forceRefresh,
+          onCacheHit: (cached) {
+            if (mounted) {
+              setState(() {
+                _applyStudentStats(cached);
+                _isLoading = false;
+              });
+            }
+          },
+        );
         if (statsRes.statusCode == 200) {
-          final data = jsonDecode(statsRes.body);
-          _attendancePct = (data['attendance_percentage'] ?? 0).toDouble();
-          _avgScore = (data['average_score'] ?? 0).toDouble();
-          _classRank = data['class_rank'] is int ? data['class_rank'] : (data['class_rank'] as num?)?.toInt();
-          _attendancePoints = data['attendance_points'] != null ? Map<String, dynamic>.from(data['attendance_points']) : _attendancePoints;
-          _totalPoints = data['total_points'] is int ? data['total_points'] : (data['total_points'] as num?)?.round() ?? _totalPoints;
+          _applyStudentStats(jsonDecode(statsRes.body));
         }
       }
       if (user?.id != null) {
-        final attRes = await apiService.get('/attendance/stats/${user!.id}');
+        final attRes = await apiService.getCached(
+          '/attendance/stats/${user!.id}',
+          freshFor: const Duration(seconds: 60),
+          forceRefresh: forceRefresh,
+          onCacheHit: (cached) {
+            if (mounted && cached is Map) {
+              setState(() => _lateCount = cached['late'] ?? 0);
+            }
+          },
+        );
         if (attRes.statusCode == 200) {
           final data = jsonDecode(attRes.body);
           _lateCount = data['late'] ?? 0;
@@ -105,7 +132,7 @@ class _StudentAchievementsScreenState extends State<StudentAchievementsScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: AppConstants.primary))
           : RefreshIndicator(
-              onRefresh: _fetchData,
+              onRefresh: () => _fetchData(forceRefresh: true),
               color: AppConstants.primary,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),

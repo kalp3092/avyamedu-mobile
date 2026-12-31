@@ -28,13 +28,28 @@ class _StudentStudyMaterialScreenState extends State<StudentStudyMaterialScreen>
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() => _isLoading = true);
+  Future<void> _load({bool forceRefresh = false}) async {
+    if (forceRefresh || _materials.isEmpty) {
+      setState(() => _isLoading = true);
+    }
     final apiService = Provider.of<ApiService>(context, listen: false);
     final user = Provider.of<AuthProvider>(context, listen: false).user;
     try {
-      final res = await apiService.get('/academics/study-materials', params: {'grade': user?.grade ?? ''});
-      if (res.statusCode == 200) {
+      final res = await apiService.getCached(
+        '/academics/study-materials',
+        params: {'grade': user?.grade ?? ''},
+        freshFor: const Duration(minutes: 2),
+        forceRefresh: forceRefresh,
+        onCacheHit: (cached) {
+          if (mounted && cached is List) {
+            setState(() {
+              _materials = cached;
+              _isLoading = false;
+            });
+          }
+        },
+      );
+      if (res.statusCode == 200 && mounted) {
         setState(() => _materials = jsonDecode(res.body));
       }
     } catch (e) {
@@ -95,7 +110,7 @@ class _StudentStudyMaterialScreenState extends State<StudentStudyMaterialScreen>
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
-              onRefresh: _load,
+              onRefresh: () => _load(forceRefresh: true),
               child: _materials.isEmpty
                   ? ListView(
                       physics: const AlwaysScrollableScrollPhysics(),

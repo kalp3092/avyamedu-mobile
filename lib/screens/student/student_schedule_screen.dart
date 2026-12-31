@@ -29,8 +29,10 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
     _fetchSchedules();
   }
 
-  Future<void> _fetchSchedules() async {
-    setState(() => _isLoading = true);
+  Future<void> _fetchSchedules({bool forceRefresh = false}) async {
+    if (forceRefresh || _schedules.isEmpty) {
+      setState(() => _isLoading = true);
+    }
     final apiService = Provider.of<ApiService>(context, listen: false);
     final user = Provider.of<AuthProvider>(context, listen: false).user;
     if (user?.grade == null || user?.section == null) {
@@ -38,8 +40,21 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
       return;
     }
     try {
-      final res = await apiService.get('/schedules', params: {'grade': '${user!.grade}-${user.section}'});
-      if (res.statusCode == 200) {
+      final res = await apiService.getCached(
+        '/schedules',
+        params: {'grade': '${user!.grade}-${user.section}'},
+        freshFor: const Duration(minutes: 2),
+        forceRefresh: forceRefresh,
+        onCacheHit: (cached) {
+          if (mounted && cached is List) {
+            setState(() {
+              _schedules = cached;
+              _isLoading = false;
+            });
+          }
+        },
+      );
+      if (res.statusCode == 200 && mounted) {
         setState(() => _schedules = jsonDecode(res.body));
       }
     } catch (e) {
@@ -84,7 +99,7 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
         actions: const [LanguageToggle()],
       ),
       body: RefreshIndicator(
-        onRefresh: _fetchSchedules,
+        onRefresh: () => _fetchSchedules(forceRefresh: true),
         color: AppConstants.primary,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),

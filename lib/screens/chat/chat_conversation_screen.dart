@@ -29,7 +29,7 @@ class ChatConversationScreen extends StatefulWidget {
 }
 
 class _ChatConversationScreenState extends State<ChatConversationScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   bool _isLoading = false;
   bool _isUploading = false;
   List<ChatMessage> _messages = [];
@@ -56,6 +56,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _menuAnimController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 200),
@@ -92,11 +93,27 @@ class _ChatConversationScreenState extends State<ChatConversationScreen>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _pollTimer?.cancel();
     _messageController.dispose();
     _scrollController.dispose();
     _menuAnimController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.detached) {
+      _pollTimer?.cancel();
+      _pollTimer = null;
+    } else if (state == AppLifecycleState.resumed) {
+      _startPolling();
+      if (_conversationId.isNotEmpty) {
+        _pollMessages();
+      }
+    }
   }
 
   // --- Live updates (polling) ---
@@ -105,7 +122,17 @@ class _ChatConversationScreenState extends State<ChatConversationScreen>
 
   void _startPolling() {
     _pollTimer?.cancel();
-    _pollTimer = Timer.periodic(const Duration(seconds: 4), (_) => _pollMessages());
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (state != null && state != AppLifecycleState.resumed) {
+      _pollTimer = null;
+      return;
+    }
+    _pollTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      final current = WidgetsBinding.instance.lifecycleState;
+      if (current == null || current == AppLifecycleState.resumed) {
+        _pollMessages();
+      }
+    });
   }
 
   Future<void> _pollMessages() async {

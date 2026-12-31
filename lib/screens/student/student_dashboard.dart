@@ -134,15 +134,15 @@ class _StudentDashboardState extends State<StudentDashboard> {
       final type = message.data['type']?.toString();
       if (type == 'attendance') {
         _showAttendancePopup(message.notification?.title, message.notification?.body, message.data['status']?.toString());
-        _fetchTodayAbsences();
-        _fetchDashboardData();
+        _fetchTodayAbsences(forceRefresh: true);
+        _fetchDashboardData(forceRefresh: true);
       } else if (type == 'complaint') {
-        _fetchTeacherRemarks();
+        _fetchTeacherRemarks(forceRefresh: true);
       }
     });
   }
 
-  Future<void> _fetchTodayAbsences({bool showOneTimePopup = false}) async {
+  Future<void> _fetchTodayAbsences({bool showOneTimePopup = false, bool forceRefresh = false}) async {
     final user = Provider.of<AuthProvider>(context, listen: false).user;
     if (user == null) return;
     final today = DateTime.now();
@@ -150,7 +150,12 @@ class _StudentDashboardState extends State<StudentDashboard> {
 
     final apiService = Provider.of<ApiService>(context, listen: false);
     try {
-      final res = await apiService.get('/attendance', params: {'student_id': user.id, 'date': todayStr});
+      final res = await apiService.getCached(
+        '/attendance',
+        params: {'student_id': user.id, 'date': todayStr},
+        freshFor: Duration.zero,
+        forceRefresh: forceRefresh,
+      );
       if (res.statusCode != 200) return;
       final decoded = jsonDecode(res.body);
       if (decoded is! List) return;
@@ -180,14 +185,18 @@ class _StudentDashboardState extends State<StudentDashboard> {
     }
   }
 
-  Future<void> _fetchTeacherRemarks() async {
+  Future<void> _fetchTeacherRemarks({bool forceRefresh = false}) async {
     final user = Provider.of<AuthProvider>(context, listen: false).user;
     if (user == null) return;
     final apiService = Provider.of<ApiService>(context, listen: false);
     final combined = <Map<String, dynamic>>[];
 
     try {
-      final compRes = await apiService.get('/attendance/complaints/my');
+      final compRes = await apiService.getCached(
+        '/attendance/complaints/my',
+        freshFor: const Duration(seconds: 60),
+        forceRefresh: forceRefresh,
+      );
       if (compRes.statusCode == 200) {
         final decoded = jsonDecode(compRes.body);
         if (decoded is List) {
@@ -204,7 +213,12 @@ class _StudentDashboardState extends State<StudentDashboard> {
     }
 
     try {
-      final resRes = await apiService.get('/results', params: {'student_id': user.id});
+      final resRes = await apiService.getCached(
+        '/results',
+        params: {'student_id': user.id},
+        freshFor: const Duration(seconds: 60),
+        forceRefresh: forceRefresh,
+      );
       if (resRes.statusCode == 200) {
         final decoded = jsonDecode(resRes.body);
         if (decoded is List) {
@@ -320,7 +334,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
     _leaderboard = data.map<Map<String, dynamic>>((e) => Map<String, dynamic>.from(e)).toList();
   }
 
-  Future<void> _fetchDashboardData() async {
+  Future<void> _fetchDashboardData({bool forceRefresh = false}) async {
     final user = Provider.of<AuthProvider>(context, listen: false).user;
     final hasCache = user?.studentId != null &&
         CacheService.getJson('/students/${user!.studentId}/stats') != null;
@@ -335,6 +349,8 @@ class _StudentDashboardState extends State<StudentDashboard> {
       if (user?.studentId != null) {
         final statsRes = await apiService.getCached(
           '/students/${user!.studentId}/stats',
+          freshFor: const Duration(seconds: 60),
+          forceRefresh: forceRefresh,
           onCacheHit: (cached) {
             if (mounted) setState(() => _applyStatsData(cached));
           },
@@ -346,6 +362,8 @@ class _StudentDashboardState extends State<StudentDashboard> {
 
         final lbRes = await apiService.getCached(
           '/students/leaderboard',
+          freshFor: const Duration(seconds: 60),
+          forceRefresh: forceRefresh,
           onCacheHit: (cached) {
             if (mounted) setState(() => _applyLeaderboard(cached));
           },
@@ -358,6 +376,8 @@ class _StudentDashboardState extends State<StudentDashboard> {
 
       final unreadRes = await apiService.getCached(
         '/notifications/unread-count',
+        freshFor: Duration.zero,
+        forceRefresh: forceRefresh,
         onCacheHit: (cached) {
           if (mounted && cached is Map) {
             setState(() => _unreadCount = cached['count'] ?? 0);
@@ -420,9 +440,9 @@ class _StudentDashboardState extends State<StudentDashboard> {
             final authProvider = Provider.of<AuthProvider>(context, listen: false);
             await Future.wait([
               authProvider.refreshProfile(),
-              _fetchDashboardData(),
-              _fetchTodayAbsences(),
-              _fetchTeacherRemarks(),
+              _fetchDashboardData(forceRefresh: true),
+              _fetchTodayAbsences(forceRefresh: true),
+              _fetchTeacherRemarks(forceRefresh: true),
             ]);
           },
           color: AppConstants.primary,

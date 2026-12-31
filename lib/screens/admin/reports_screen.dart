@@ -39,10 +39,22 @@ class _ReportsScreenState extends State<ReportsScreen> {
     _fetchBreakdown();
   }
 
-  Future<void> _fetchBreakdown() async {
+  Future<void> _fetchBreakdown({bool forceRefresh = false}) async {
     final api = Provider.of<ApiService>(context, listen: false);
     try {
-      final res = await api.get('/admin/reports/breakdown');
+      final res = await api.getCached(
+        '/admin/reports/breakdown',
+        freshFor: const Duration(seconds: 60),
+        forceRefresh: forceRefresh,
+        onCacheHit: (cached) {
+          if (mounted && cached is Map) {
+            setState(() {
+              _todayClassAttendance = (cached['today_class_attendance'] as List?) ?? [];
+              _todayDate = cached['today_date']?.toString() ?? '';
+            });
+          }
+        },
+      );
       if (res.statusCode == 200 && mounted) {
         final data = jsonDecode(res.body);
         if (data is Map) {
@@ -57,10 +69,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
     }
   }
 
-  Future<void> _loadClassOptions() async {
+  Future<void> _loadClassOptions({bool forceRefresh = false}) async {
     final api = Provider.of<ApiService>(context, listen: false);
     try {
-      final res = await api.get('/classes');
+      final res = await api.getCached(
+        '/classes',
+        freshFor: const Duration(minutes: 2),
+        forceRefresh: forceRefresh,
+      );
       if (res.statusCode == 200 && mounted) {
         final List data = jsonDecode(res.body);
         setState(() {
@@ -73,13 +89,28 @@ class _ReportsScreenState extends State<ReportsScreen> {
     }
   }
 
-  Future<void> _fetchAnalytics() async {
-    setState(() => _loadingAnalytics = true);
+  Future<void> _fetchAnalytics({bool forceRefresh = false}) async {
+    if (forceRefresh || _analytics == null) {
+      setState(() => _loadingAnalytics = true);
+    }
     final api = Provider.of<ApiService>(context, listen: false);
     try {
       final params = <String, String>{'type': _scope};
       if (_scope == 'class' && _classId.isNotEmpty) params['class_id'] = _classId;
-      final res = await api.get('/admin/analytics', params: params);
+      final res = await api.getCached(
+        '/admin/analytics',
+        params: params,
+        freshFor: const Duration(seconds: 60),
+        forceRefresh: forceRefresh,
+        onCacheHit: (cached) {
+          if (mounted && cached is Map) {
+            setState(() {
+              _analytics = Map<String, dynamic>.from(cached);
+              _loadingAnalytics = false;
+            });
+          }
+        },
+      );
       if (res.statusCode == 200 && mounted) {
         setState(() => _analytics = jsonDecode(res.body));
       }
@@ -89,8 +120,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
     if (mounted) setState(() => _loadingAnalytics = false);
   }
 
-  Future<void> _fetchResults() async {
-    setState(() => _loadingResults = true);
+  Future<void> _fetchResults({bool forceRefresh = false}) async {
+    if (forceRefresh || _results.isEmpty) {
+      setState(() => _loadingResults = true);
+    }
     final api = Provider.of<ApiService>(context, listen: false);
     try {
       final params = <String, String>{};
@@ -99,7 +132,20 @@ class _ReportsScreenState extends State<ReportsScreen> {
         params['grade'] = parts[0];
         params['section'] = parts.length > 1 ? parts[1] : '';
       }
-      final res = await api.get('/results', params: params);
+      final res = await api.getCached(
+        '/results',
+        params: params,
+        freshFor: const Duration(seconds: 90),
+        forceRefresh: forceRefresh,
+        onCacheHit: (cached) {
+          if (mounted && cached is List) {
+            setState(() {
+              _results = cached;
+              _loadingResults = false;
+            });
+          }
+        },
+      );
       if (res.statusCode == 200 && mounted) {
         setState(() => _results = jsonDecode(res.body));
       }
@@ -109,9 +155,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
     if (mounted) setState(() => _loadingResults = false);
   }
 
-  void _refreshAll() {
-    _fetchAnalytics();
-    _fetchResults();
+  void _refreshAll({bool forceRefresh = false}) {
+    _fetchAnalytics(forceRefresh: forceRefresh);
+    _fetchResults(forceRefresh: forceRefresh);
+    _fetchBreakdown(forceRefresh: forceRefresh);
   }
 
   @override
@@ -141,14 +188,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
         iconTheme: const IconThemeData(color: AppConstants.onSurface),
         title: Text(l10n.adminReportsTitle, style: GoogleFonts.inter(textStyle: const TextStyle(color: AppConstants.primary, fontWeight: FontWeight.bold, fontSize: 16))),
         actions: [
-          IconButton(icon: const Icon(Icons.refresh, color: AppConstants.primary), onPressed: _refreshAll),
+          IconButton(icon: const Icon(Icons.refresh, color: AppConstants.primary), onPressed: () => _refreshAll(forceRefresh: true)),
           const LanguageToggle(),
         ],
       ),
       body: RefreshIndicator(
         onRefresh: () async {
-          _fetchAnalytics();
-          await _fetchResults();
+          await Future.wait([
+            _fetchAnalytics(forceRefresh: true),
+            _fetchResults(forceRefresh: true),
+            _fetchBreakdown(forceRefresh: true),
+          ]);
         },
         color: AppConstants.primary,
         child: ListView(

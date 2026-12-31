@@ -89,7 +89,7 @@ class _SuperAdminDashboardState extends State<SuperAdminDashboard> {
         .fold<double>(0, (sum, p) => sum + ((p['amount'] ?? 0) as num).toDouble());
   }
 
-  Future<void> _fetchDashboardData() async {
+  Future<void> _fetchDashboardData({bool forceRefresh = false}) async {
     final hasCache = CacheService.getJson('/superadmin/analytics') != null;
     if (!hasCache) {
       setState(() => _isLoading = true);
@@ -99,6 +99,8 @@ class _SuperAdminDashboardState extends State<SuperAdminDashboard> {
     try {
       final analyticsRes = await apiService.getCached(
         '/superadmin/analytics',
+        freshFor: const Duration(seconds: 60),
+        forceRefresh: forceRefresh,
         onCacheHit: (cached) {
           if (mounted) setState(() => _applyAnalytics(cached));
         },
@@ -110,6 +112,8 @@ class _SuperAdminDashboardState extends State<SuperAdminDashboard> {
 
       final paymentsRes = await apiService.getCached(
         '/superadmin/payments',
+        freshFor: const Duration(seconds: 60),
+        forceRefresh: forceRefresh,
         onCacheHit: (cached) {
           if (mounted) setState(() => _applyPayments(cached));
         },
@@ -121,6 +125,8 @@ class _SuperAdminDashboardState extends State<SuperAdminDashboard> {
 
       final unreadRes = await apiService.getCached(
         '/notifications/unread-count',
+        freshFor: const Duration(seconds: 30),
+        forceRefresh: forceRefresh,
         onCacheHit: (cached) {
           if (mounted && cached is Map) setState(() => _unreadNotifs = cached['count'] ?? 0);
         },
@@ -170,7 +176,7 @@ class _SuperAdminDashboardState extends State<SuperAdminDashboard> {
             final authProvider = Provider.of<AuthProvider>(context, listen: false);
             await Future.wait([
               authProvider.refreshProfile(),
-              _fetchDashboardData(),
+              _fetchDashboardData(forceRefresh: true),
             ]);
           },
           color: AppConstants.primary,

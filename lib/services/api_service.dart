@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -6,9 +7,25 @@ import 'package:url_launcher/url_launcher.dart';
 import '../constants.dart';
 import 'cache_service.dart';
 
+class _OneShotHeaders {
+  Map<String, String>? headers;
+  _OneShotHeaders(this.headers);
+
+  Map<String, String>? take() {
+    final value = headers;
+    headers = null;
+    return value;
+  }
+}
+
 class ApiService {
+  static final Object _extraHeadersZoneKey = Object();
+
   String? _token;
   String? _refreshToken;
+  Map<String, String>? _pendingExtraHeaders;
+  final Map<String, Future<http.Response>> _inFlightGets = {};
+
   // Several requests can 401 at once (e.g. on app launch). The backend enforces
   // a single active access token per device and each refresh call overwrites it,
   // so independent concurrent refreshes would stomp on each other's tokens and
@@ -50,14 +67,28 @@ class ApiService {
   // main.dart listens and overlays ForceUpdateScreen on top of everything.
   final forceUpdateRequired = ValueNotifier<bool>(false);
 
-  Map<String, String> _headers() {
-    final headers = {
+  Map<String, String>? _consumePendingExtraHeaders() {
+    final fromZone = Zone.current[_extraHeadersZoneKey];
+    if (fromZone is _OneShotHeaders) {
+      return fromZone.take();
+    }
+    final pending = _pendingExtraHeaders;
+    _pendingExtraHeaders = null;
+    return pending;
+  }
+
+  Map<String, String> _headers([Map<String, String>? extra]) {
+    final resolvedExtra = extra ?? _consumePendingExtraHeaders();
+    final headers = <String, String>{
       'Content-Type': 'application/json',
       'Accept': 'application/json',
       'X-App-Version': AppConstants.appVersion,
     };
     if (_token != null) {
       headers['Authorization'] = 'Bearer $_token';
+    }
+    if (resolvedExtra != null && resolvedExtra.isNotEmpty) {
+      headers.addAll(resolvedExtra);
     }
     return headers;
   }
@@ -125,99 +156,269 @@ class ApiService {
     if (params != null) {
       uri = uri.replace(queryParameters: params);
     }
-    final future = _withAuthRetry(() => http.get(uri, headers: _headers()));
+    final extraHeaders = _consumePendingExtraHeaders();
+    final future = _withAuthRetry(() => http.get(uri, headers: _headers(extraHeaders)));
     if (timeout != null) {
       return future.timeout(timeout);
     }
     return future;
   }
 
-  /// Stale-While-Revalidate GET request.
-  /// 1. Immediately notifies [onCacheHit] if cached response is found.
-  /// 2. Performs network fetch in background to refresh cache and return fresh response.
-  /// 3. Returns cached data gracefully if offline or network error occurs.
+  String _buildCacheKey(String path, Map<String, String>? params, String? customCacheKey) {
+    if (customCacheKey != null) return customCacheKey;
+    if (params == null || params.isEmpty) return path;
+    final sorted = params.entries.toList()..sort((a, b) => a.key.compareTo(b.key));
+    return '$path?${sorted.map((e) => "${e.key}=${e.value}").join("&")}';
+  }
+
+  String? _extractEtag(Map<String, String> headers) {
+    for (final entry in headers.entries) {
+      if (entry.key.toLowerCase() == 'etag' && entry.value.isNotEmpty) {
+        return entry.value;
+      }
+    }
+    return null;
+  }
+
+  http.Response _jsonResponse(dynamic data, {String? etag}) {
+    final headers = <String, String>{
+      'content-type': 'application/json; charset=utf-8',
+      if (etag != null && etag.isNotEmpty) 'etag': etag,
+    };
+    return http.Response.bytes(
+      utf8.encode(jsonEncode(data)),
+      200,
+      headers: headers,
+    );
+  }
+
+  /// Fresh-first + Stale-While-Revalidate + Conditional ETag GET request.
+  /// 1. If [!forceRefresh] and [freshFor] > 0 and a fresh entry exists, returns
+  ///    cached 200 immediately without hitting the network.
+  /// 2. Deduplicates concurrent identical requests via [_inFlightGets].
+  /// 3. Emits [onCacheHit] immediately on stale/offline hit and sends `If-None-Match`
+  ///    when a cached ETag is present.
+  /// 4. On 304 Not Modified, touches cache timestamp and returns cached 200.
+  /// 5. Returns cached data gracefully if offline or network error occurs.
   Future<http.Response> getCached(
     String path, {
     Map<String, String>? params,
     String? customCacheKey,
     Duration? maxAge,
+    Duration? freshFor,
+    bool forceRefresh = false,
     void Function(dynamic cachedData)? onCacheHit,
   }) async {
-    final cacheKey = customCacheKey ??
-        '$path${params != null && params.isNotEmpty ? "?${params.entries.map((e) => "${e.key}=${e.value}").join("&")}" : ""}';
-    final cached = CacheService.getJson(cacheKey, maxAge: maxAge);
+    final cacheKey = _buildCacheKey(path, params, customCacheKey);
+
+    if (!forceRefresh && freshFor != null && freshFor > Duration.zero) {
+      final freshEntry = CacheService.getEntry(cacheKey, maxAge: freshFor);
+      if (freshEntry != null) {
+        if (onCacheHit != null) {
+          try {
+            onCacheHit(freshEntry.data);
+          } catch (e) {
+            print('Error in onCacheHit callback: $e');
+          }
+        }
+        return _jsonResponse(freshEntry.data, etag: freshEntry.etag);
+      }
+    }
+
+    final cached = forceRefresh ? null : CacheService.getEntry(cacheKey, maxAge: maxAge);
     if (cached != null && onCacheHit != null) {
       try {
-        onCacheHit(cached);
+        onCacheHit(cached.data);
       } catch (e) {
         print('Error in onCacheHit callback: $e');
       }
     }
 
-    try {
-      final res = await get(path, params: params);
-      if (res.statusCode == 200) {
-        try {
-          final data = jsonDecode(res.body);
-          await CacheService.setJson(cacheKey, data);
-        } catch (_) {}
+    final inflightKey = '${CacheService.currentScopePrefix}$cacheKey${forceRefresh ? "|force" : ""}';
+    final existing = _inFlightGets[inflightKey];
+    if (existing != null) {
+      return existing;
+    }
+
+    final future = () async {
+      try {
+        final extra = (!forceRefresh && cached?.etag != null && cached!.etag!.isNotEmpty)
+            ? <String, String>{'If-None-Match': cached.etag!}
+            : null;
+        final http.Response res;
+        if (extra == null) {
+          res = await get(path, params: params);
+        } else {
+          final Future<http.Response> future;
+          _pendingExtraHeaders = extra;
+          try {
+            future = runZoned(
+              () => get(path, params: params),
+              zoneValues: {_extraHeadersZoneKey: _OneShotHeaders(extra)},
+            );
+          } finally {
+            _pendingExtraHeaders = null;
+          }
+          res = await future;
+        }
+
+        if (res.statusCode == 304 && cached != null) {
+          await CacheService.touch(cacheKey);
+          return _jsonResponse(cached.data, etag: cached.etag);
+        }
+
+        if (res.statusCode == 200) {
+          try {
+            final data = jsonDecode(res.body);
+            final etag = _extractEtag(res.headers);
+            await CacheService.setJson(cacheKey, data, etag: etag);
+          } catch (_) {}
+        }
+        return res;
+      } catch (e) {
+        final fallback = cached ?? CacheService.getEntry(cacheKey, maxAge: maxAge);
+        if (fallback != null) {
+          return _jsonResponse(fallback.data, etag: fallback.etag);
+        }
+        rethrow;
       }
-      return res;
-    } catch (e) {
-      // If network fails (e.g. offline) and we have cache, return 200 response with cached body
-      if (cached != null) {
-        return http.Response(jsonEncode(cached), 200, headers: {'content-type': 'application/json'});
+    }().whenComplete(() {
+      _inFlightGets.remove(inflightKey);
+    });
+
+    _inFlightGets[inflightKey] = future;
+    return future;
+  }
+
+  Future<void> _invalidateForMutation(String path) async {
+    final cleanPath = path.split('?').first;
+    if (cleanPath == '/notifications/device-token' || cleanPath == '/upload/sign') {
+      return;
+    }
+    final prefixes = <String>{};
+    if (cleanPath.startsWith('/attendance')) {
+      prefixes.addAll([
+        '/attendance',
+        '/students',
+        '/teachers/stats',
+        '/admin/analytics',
+        '/admin/reports',
+        '/admin/statistics',
+        '/leave',
+      ]);
+    } else if (cleanPath.startsWith('/results')) {
+      prefixes.addAll([
+        '/results',
+        '/students',
+        '/teachers/stats',
+        '/admin/analytics',
+        '/admin/reports',
+        '/admin/statistics',
+      ]);
+    } else if (cleanPath.startsWith('/homework')) {
+      prefixes.add('/homework');
+    } else if (cleanPath.startsWith('/schedules')) {
+      prefixes.addAll(['/schedules', '/teachers/stats']);
+    } else if (cleanPath.startsWith('/leave')) {
+      prefixes.addAll(['/leave', '/attendance', '/teachers/stats']);
+    } else if (cleanPath.startsWith('/academics')) {
+      prefixes.add('/academics');
+    } else if (cleanPath.startsWith('/announcements')) {
+      prefixes.add('/announcements');
+    } else if (cleanPath.startsWith('/students')) {
+      prefixes.addAll(['/students', '/classes', '/teachers/stats', '/admin/analytics', '/admin/reports']);
+    } else if (cleanPath.startsWith('/teachers')) {
+      prefixes.addAll(['/teachers', '/classes', '/admin/analytics']);
+    } else if (cleanPath.startsWith('/classes')) {
+      prefixes.addAll(['/classes', '/attendance', '/teachers']);
+    } else if (cleanPath.startsWith('/notifications')) {
+      prefixes.add('/notifications');
+    } else if (cleanPath.startsWith('/chat')) {
+      prefixes.add('/chat');
+    } else if (cleanPath.startsWith('/superadmin')) {
+      prefixes.add('/superadmin');
+    } else {
+      final segments = cleanPath.split('/').where((s) => s.isNotEmpty).toList();
+      if (segments.isNotEmpty) {
+        prefixes.add('/${segments.first}');
       }
-      rethrow;
+    }
+
+    for (final prefix in prefixes) {
+      await CacheService.removeByRoutePrefix(prefix);
     }
   }
 
   Future<http.Response> post(String path, Map<String, dynamic> body) async {
-    return _withAuthRetry(() => http.post(
+    final res = await _withAuthRetry(() => http.post(
           Uri.parse('${AppConstants.baseUrl}$path'),
           headers: _headers(),
           body: jsonEncode(body),
         ));
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      await _invalidateForMutation(path);
+    }
+    return res;
   }
 
   Future<http.Response> patch(String path, Map<String, dynamic> body) async {
-    return _withAuthRetry(() => http.patch(
+    final res = await _withAuthRetry(() => http.patch(
           Uri.parse('${AppConstants.baseUrl}$path'),
           headers: _headers(),
           body: jsonEncode(body),
         ));
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      await _invalidateForMutation(path);
+    }
+    return res;
   }
 
   // For endpoints that expect a raw JSON array as the request body (e.g. bulk-create routes).
   Future<http.Response> postList(String path, List<dynamic> body) async {
-    return _withAuthRetry(() => http.post(
+    final res = await _withAuthRetry(() => http.post(
           Uri.parse('${AppConstants.baseUrl}$path'),
           headers: _headers(),
           body: jsonEncode(body),
         ));
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      await _invalidateForMutation(path);
+    }
+    return res;
   }
 
   Future<http.Response> put(String path, Map<String, dynamic> body) async {
-    return _withAuthRetry(() => http.put(
+    final res = await _withAuthRetry(() => http.put(
           Uri.parse('${AppConstants.baseUrl}$path'),
           headers: _headers(),
           body: jsonEncode(body),
         ));
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      await _invalidateForMutation(path);
+    }
+    return res;
   }
 
   Future<http.Response> delete(String path) async {
-    return _withAuthRetry(() => http.delete(
+    final res = await _withAuthRetry(() => http.delete(
           Uri.parse('${AppConstants.baseUrl}$path'),
           headers: _headers(),
         ));
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      await _invalidateForMutation(path);
+    }
+    return res;
   }
 
   Future<http.Response> deleteWithBody(String path, Map<String, dynamic> body) async {
-    return _withAuthRetry(() => http.delete(
+    final res = await _withAuthRetry(() => http.delete(
           Uri.parse('${AppConstants.baseUrl}$path'),
           headers: _headers(),
           body: jsonEncode(body),
         ));
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      await _invalidateForMutation(path);
+    }
+    return res;
   }
 
   // Auth helper - backend expects {identifier, password, remember_me, user_id?} JSON at /auth/login.

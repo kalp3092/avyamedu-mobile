@@ -44,15 +44,29 @@ class _ChatListScreenState extends State<ChatListScreen> {
     _fetchConversations();
   }
 
-  Future<void> _fetchConversations() async {
-    setState(() {
-      _isLoading = true;
-    });
+  Future<void> _fetchConversations({bool forceRefresh = false}) async {
+    if (forceRefresh || _conversations.isEmpty) {
+      setState(() {
+        _isLoading = true;
+      });
+    }
 
     final apiService = Provider.of<ApiService>(context, listen: false);
     try {
-      final response = await apiService.get('/chat/conversations');
-      if (response.statusCode == 200) {
+      final response = await apiService.getCached(
+        '/chat/conversations',
+        freshFor: const Duration(seconds: 45),
+        forceRefresh: forceRefresh,
+        onCacheHit: (cached) {
+          if (mounted && cached is List) {
+            setState(() {
+              _conversations = cached.map((json) => Conversation.fromJson(json)).toList();
+              _isLoading = false;
+            });
+          }
+        },
+      );
+      if (response.statusCode == 200 && mounted) {
         final List data = jsonDecode(response.body);
         setState(() {
           _conversations = data.map((json) => Conversation.fromJson(json)).toList();
@@ -62,9 +76,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
       print('Failed to load conversations: $e');
     }
 
-    setState(() {
-      _isLoading = false;
-    });
+    if (mounted) {
+      setState(() {
+        _isLoading = false;
+      });
+    }
   }
 
   // Mirrors the web app's "New Chat" flow: fetch eligible contacts (teachers
@@ -78,7 +94,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
 
     final apiService = Provider.of<ApiService>(context, listen: false);
     try {
-      final response = await apiService.get('/chat/contacts');
+      final response = await apiService.getCached(
+        '/chat/contacts',
+        freshFor: const Duration(minutes: 2),
+      );
       if (response.statusCode == 200) {
         final List data = jsonDecode(response.body);
         _contacts = data.map((json) => Contact.fromJson(json)).toList();
@@ -236,7 +255,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                           'conversation_id': conversationId,
                                           'other_user_name': contact.fullName,
                                         },
-                                      ).then((_) => _fetchConversations());
+                                      ).then((_) => _fetchConversations(forceRefresh: true));
                                     },
                                   );
                                 },
@@ -274,7 +293,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh, color: AppConstants.primary),
-            onPressed: _fetchConversations,
+            onPressed: () => _fetchConversations(forceRefresh: true),
           ),
           const LanguageToggle(),
         ],
@@ -323,7 +342,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                               'conversation_id': conv.conversationId,
                               'other_user_name': conv.otherUserName,
                             },
-                          ).then((_) => _fetchConversations());
+                          ).then((_) => _fetchConversations(forceRefresh: true));
                         },
                         contentPadding: const EdgeInsets.symmetric(horizontal: AppConstants.spaceMd, vertical: AppConstants.spaceSm),
                         leading: CircleAvatar(
